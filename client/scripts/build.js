@@ -92,6 +92,9 @@ const runBuild = async () => {
   build("main.js", { bundle: !isDev, format: "cjs", external: ["electron", "svelte-devtools-standalone"] })
   build("app.js", {
     external: ["electron", "./assets/fonts/*"],
+    // platform "node" skips the "browser" export condition, which svelte 5 needs to
+    // resolve its client entry (the "default" condition is the server build)
+    conditions: ["browser"],
     loader: { ".svg": "text" },
     plugins: [
       sveltePlugin({
