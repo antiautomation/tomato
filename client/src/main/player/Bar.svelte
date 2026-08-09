@@ -129,7 +129,7 @@
           <div
             class="absolute left-0 z-10 h-full bg-base-100 opacity-40"
             style:width={`${(elapsed / duration) * 100}%`}
-          />
+          ></div>
           <div
             class="absolute z-20 h-full w-[6px] border-x-[1px] border-base-100 {$isDark
               ? 'bg-white'
@@ -137,15 +137,12 @@
             class:animate-pulse={!playing}
             style="--pulse-color: var(--bc)"
             style:left={`calc(${(elapsed / duration) * 100}% - 2px)`}
-          />
+          ></div>
         </div>
       </div>
     {:else if item.type === "wait"}
-      <progress
-        class="progress {$userConfig.showViz ? 'h-7' : 'h-8'} flex-1"
-        value={item.elapsed}
-        max={item.duration}
-      />
+      <progress class="progress {$userConfig.showViz ? 'h-7' : 'h-8'} flex-1" value={item.elapsed} max={item.duration}
+      ></progress>
     {/if}
     <div class="font-mono">
       {#if $singlePlay.playing}
