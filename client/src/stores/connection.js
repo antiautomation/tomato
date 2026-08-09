@@ -65,6 +65,25 @@ const updateConn = ({ connecting, connected, ...restPersisted }) => {
 
 let ws = (window._websocket = null)
 
+// Heartbeat watchdog: the server sends a "ping" message every 30s. If we've seen one on this
+// connection but then hear nothing at all for 95s, the socket is silently dead (e.g. network
+// path dropped without a TCP reset) -- force a reconnect. Gated on serverSendsPings so a client
+// talking to an older server without heartbeats never reconnect-loops.
+let lastServerMessage = 0
+let serverSendsPings = false
+const HEARTBEAT_WATCHDOG_TIMEOUT = 95 * 1000
+setInterval(() => {
+  if (
+    serverSendsPings &&
+    ws &&
+    ws.readyState === ReconnectingWebSocket.OPEN &&
+    Date.now() - lastServerMessage > HEARTBEAT_WATCHDOG_TIMEOUT
+  ) {
+    console.warn("No server messages in over 95s. Connection appears dead, forcing reconnect.")
+    ws.reconnect()
+  }
+}, 15000)
+
 export const logout = (error = null, hardLogout = false) => {
   if (loggingOut) return
   loggingOut = true
@@ -110,6 +129,9 @@ const handleMessages = {
       console.log(`Acknowledged log ${id}`)
       acknowledgeLog(id)
     }
+  },
+  ping: () => {
+    serverSendsPings = true
   },
   logout: () => {
     console.log("Got logout from server. Logging out.")
@@ -217,6 +239,7 @@ export const login = (username, password, host) => {
     }
 
     ws.onmessage = async (e) => {
+      lastServerMessage = Date.now()
       try {
         const message = JSON.parse(e.data)
         if (!gotAuthResponse) {
@@ -245,6 +268,8 @@ export const login = (username, password, host) => {
     }
     ws.onopen = () => {
       gotAuthResponse = false
+      lastServerMessage = Date.now()
+      serverSendsPings = false // Re-detected per connection, in case the server changed
       updateConn({ connected: false, connecting: true })
       ws.send(JSON.stringify({ username, password, protocol_version, tomato: "radio-automation" }))
       // NOTE: ws.reconnect(), NOT ws.close() -- close() permanently disables
