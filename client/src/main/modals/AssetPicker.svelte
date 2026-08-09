@@ -25,7 +25,7 @@
     <div><slot name="description" /></div>
     <div class="min-h-[340px] flex-1 overflow-y-auto">
       {#if assets.length > 0}
-        <div class="grid grid-cols-[max-content,max-content,auto,max-content,max-content] rounded">
+        <div class="grid grid-cols-[max-content_max-content_auto_max-content_max-content] rounded">
           <div class="sticky top-0 z-10 bg-base-100 p-2 font-bold"><slot name="action-name" /></div>
           <div class="sticky top-0 z-10 bg-base-100 p-2 font-bold">Length</div>
           <div class="sticky top-0 z-10 bg-base-100 p-2 font-bold">Name</div>
