@@ -22,7 +22,7 @@ DEBUG = env.bool("DEBUG", default=False)
 DOMAIN_NAME = env("DOMAIN_NAME", default=None)
 REQUIRE_STRONG_PASSWORDS = env("REQUIRE_STRONG_PASSWORDS", default=not DEBUG)
 SECRET_KEY = env("SECRET_KEY")
-TIME_ZONE = env("TIMEZONE", default="US/Pacific")
+TIME_ZONE = env("TIMEZONE", default="America/Los_Angeles")
 
 # The DJ schedule and air-slot statistics are always interpreted and displayed in
 # the station's on-site timezone, independent of TIMEZONE (which drives the admin)
