@@ -155,6 +155,7 @@ export const login = (username, password, host) => {
         `Rejecting call to login(). Called with websocket in readyState = ${ws.readyState}, expected closed (${ReconnectingWebSocket.CLOSED}`
       )
       reject({ type: "host", message: "A connection was in progress." })
+      return
     }
 
     updateConn({ connecting: true })
@@ -203,6 +204,8 @@ export const login = (username, password, host) => {
     }
 
     ws.onclose = () => {
+      // A timer armed for this (now dead) connection must never fire into a later one
+      clearTimeout(connTimeout)
       const { ready } = get(conn)
       if (ready) {
         // If we are in ready state, just update connection status, this is intermittent downtime
@@ -214,33 +217,43 @@ export const login = (username, password, host) => {
     }
 
     ws.onmessage = async (e) => {
-      const message = JSON.parse(e.data)
-      if (!gotAuthResponse) {
-        gotAuthResponse = true
-        if (message.success) {
-          updateConn({ authenticated: true, connecting: false, connected: true, username, password, host })
-          clearTimeout(connTimeout)
-          log("login")
-          console.log("Successfully authenticated!")
-          resolve()
-        } else {
-          console.log("Got false auth response. Logging out.")
-          logout({ type: message.field || "host", message: message.error })
+      try {
+        const message = JSON.parse(e.data)
+        if (!gotAuthResponse) {
+          gotAuthResponse = true
+          if (message.success) {
+            updateConn({ authenticated: true, connecting: false, connected: true, username, password, host })
+            clearTimeout(connTimeout)
+            log("login")
+            console.log("Successfully authenticated!")
+            resolve()
+          } else {
+            console.log("Got false auth response. Logging out.")
+            logout({ type: message.field || "host", message: message.error })
+          }
+        } else if (get(conn).authenticated) {
+          const func = handleMessages[message.type]
+          if (func) {
+            await func(message.data)
+          } else {
+            console.log(`Unrecognized message type: ${message.type}`)
+          }
         }
-      } else if (get(conn).authenticated) {
-        const func = handleMessages[message.type]
-        if (func) {
-          await func(message.data)
-        } else {
-          console.log(`Unrecognized message type: ${message.type}`)
-        }
+      } catch (error) {
+        console.error("Error handling server message", error)
       }
     }
     ws.onopen = () => {
       gotAuthResponse = false
       updateConn({ connected: false, connecting: true })
       ws.send(JSON.stringify({ username, password, protocol_version, tomato: "radio-automation" }))
-      connTimeout = setTimeout(() => ws.close(), 15000)
+      // NOTE: ws.reconnect(), NOT ws.close() -- close() permanently disables
+      // ReconnectingWebSocket's retries, which stranded clients offline until app restart
+      clearTimeout(connTimeout)
+      connTimeout = setTimeout(() => {
+        console.warn("No auth response within 15s, forcing reconnect")
+        ws.reconnect()
+      }, 15000)
     }
   })
 }
