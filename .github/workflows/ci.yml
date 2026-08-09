@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "*"
+    paths:
+      - .github/workflows/ci.yml
+      - client/**
+      - server/**
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  lint-client:
+    name: Lint client
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+      - name: Install node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install dependencies
+        working-directory: client
+        run: npm clean-install --ignore-scripts
+      - name: Lint
+        working-directory: client
+        run: npm run lint
+
+  lint-server:
+    name: Lint server
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+      - name: Install python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install flake8
+        run: pip install flake8
+      - name: Lint
+        working-directory: server
+        run: flake8 .
+
+  test-server:
+    name: Test server
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+      - name: Install python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install poetry
+        run: pip install poetry
+      - name: Install dependencies
+        working-directory: server
+        run: poetry install --with dev
+      - name: Run tests
+        working-directory: server
+        run: poetry run pytest -v
+      - name: Check migrations are up to date
+        working-directory: server
+        run: poetry run python manage.py makemigrations --check --dry-run --settings tomato.settings_test
