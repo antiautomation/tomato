@@ -104,6 +104,15 @@ jobs:
           if [ "${{ matrix.platform }}" = "linux" -a "${{ matrix.arch }}" = "x64" ]; then
             mv -v out/make/AppImage/x64/*.AppImage ../client-build-files/${CLIENT_FILENAME%.*}.AppImage
           fi
+          # Stable-named zips for the server's "Download Desktop App" page (fetched from
+          # this release via DESKTOP_DOWNLOADS_BASE_URL, so no version in the filename)
+          if [ "${{ matrix.platform }}" = "darwin" ]; then
+            mv -v out/make/zip/darwin/universal/*.zip ../client-build-files/tomato-client-macos.zip
+          elif [ "${{ matrix.platform }}" = "win32" ]; then
+            mv -v out/make/zip/win32/x64/*.zip ../client-build-files/tomato-client-windows.zip
+          elif [ "${{ matrix.platform }}" = "linux" -a "${{ matrix.arch }}" = "x64" ]; then
+            mv -v out/make/zip/linux/x64/*.zip ../client-build-files/tomato-client-linux.zip
+          fi
       -
         name: Upload build artifact
         uses: actions/upload-artifact@v4

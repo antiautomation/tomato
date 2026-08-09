@@ -207,12 +207,16 @@ STATIC_ROOT = "/serve/static"
 MEDIA_URL = "/assets/"
 MEDIA_ROOT = "/serve/assets"
 
-# Prebuilt desktop app zips served by the "Download Desktop App" admin page. Zips are
-# built locally (client/) and either dropped in the directory below or uploaded to
-# object storage with DESKTOP_DOWNLOADS_BASE_URL pointing at it (fetched and cached
-# locally on first download).
+# Prebuilt desktop app zips served by the "Download Desktop App" admin page. CI attaches
+# tomato-client-{macos,windows,linux}.zip to every GitHub release, so point BASE_URL at
+# one, eg https://github.com/<fork>/tomato/releases/download/preview-build (rolling main
+# preview; pair with a TTL since the tag is recreated on every push) or
+# .../releases/latest/download (latest tagged release; TTL 0 caches forever). Zips can
+# also be dropped in the directory below or served from any other URL. TTL is in
+# seconds; 0 means a fetched zip is cached until it's deleted or the dir is wiped.
 DESKTOP_DOWNLOADS_DIR = env("DESKTOP_DOWNLOADS_DIR", default="/serve/downloads")
 DESKTOP_DOWNLOADS_BASE_URL = env("DESKTOP_DOWNLOADS_BASE_URL", default="")
+DESKTOP_DOWNLOADS_TTL = env.int("DESKTOP_DOWNLOADS_TTL", default=0)
 LOGIN_URL = "/login/"
 FILE_FORM_MUST_LOGIN = True
 FILE_FORM_UPLOAD_DIR = "_temp_uploads"

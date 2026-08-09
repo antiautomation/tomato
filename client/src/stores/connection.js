@@ -23,6 +23,38 @@ const reloading = writable(false) // Whether the whole app is in the reloading p
 let loggingOut = false
 export const protocolVersion = protocol_version
 
+// Nag (once per connect) when the server advertises a newer release than this client.
+// Only real releases compare: preview/dev builds ("preview", "1.2.3-next.4-<sha>") and
+// dev servers ("dev"/"unknown") never nag. Protocol mismatches already hard-fail login.
+const isReleaseVersion = (v) => /^\d+\.\d+\.\d+$/.test(v)
+const isOlderVersion = (a, b) => {
+  const [av, bv] = [a, b].map((v) => v.split(".").map(Number))
+  for (let i = 0; i < 3; i++) {
+    if (av[i] !== bv[i]) {
+      return av[i] < bv[i]
+    }
+  }
+  return false
+}
+const checkForClientUpdate = (serverVersion, host) => {
+  if (
+    isReleaseVersion(TOMATO_VERSION) &&
+    isReleaseVersion(serverVersion) &&
+    isOlderVersion(TOMATO_VERSION, serverVersion)
+  ) {
+    const url = new URL(host)
+    url.protocol = url.protocol === "wss:" ? "https:" : "http:"
+    url.pathname = url.pathname.replace(/api$/, "desktop_downloads/")
+    alert(
+      `A newer Tomato client (v${serverVersion}) is available &mdash; you're running v${TOMATO_VERSION}. ` +
+        `Download it from <a href="${url}" target="_blank" class="link font-bold">${url.host}</a>.`,
+      "warning",
+      null,
+      true
+    )
+  }
+}
+
 const online = writable(navigator.onLine)
 window.addEventListener("offline", () => online.set(false))
 window.addEventListener("online", () => online.set(true))
@@ -248,6 +280,7 @@ export const login = (username, password, host) => {
             updateConn({ authenticated: true, connecting: false, connected: true, username, password, host })
             clearTimeout(connTimeout)
             log("login")
+            checkForClientUpdate(message.version, host)
             console.log("Successfully authenticated!")
             resolve()
           } else {

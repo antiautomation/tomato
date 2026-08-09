@@ -33,6 +33,10 @@ module.exports = {
     },
     {
       name: "electron-forge-maker-appimage"
+    },
+    {
+      // Zips of the packaged app, served by the server's "Download Desktop App" page
+      name: "@electron-forge/maker-zip"
     }
   ]
 }

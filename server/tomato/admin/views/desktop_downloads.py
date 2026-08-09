@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -41,24 +42,28 @@ def _remote_url(platform):
 
 
 def _ensure_local(platform):
-    """Return the local zip path, fetching it from remote storage (e.g. a bucket the
-    prebuilt zips were uploaded to) into the local cache the first time."""
+    """Return the local zip path, fetching it from remote storage (e.g. a GitHub release
+    or a bucket the prebuilt zips were uploaded to) into the local cache the first time.
+    With DESKTOP_DOWNLOADS_TTL set, a cached zip older than the TTL is re-fetched (for
+    rolling release tags like preview-build), falling back to the stale copy on failure."""
     path = _zip_path(platform)
     if path.exists():
-        return path
+        ttl = settings.DESKTOP_DOWNLOADS_TTL
+        if ttl <= 0 or time.time() - path.stat().st_mtime <= ttl:
+            return path
     url = _remote_url(platform)
     if not url:
-        return None
+        return path if path.exists() else None
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     try:
         with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT) as response, open(tmp, "wb") as f:
             shutil.copyfileobj(response, f)
-        tmp.rename(path)
+        tmp.replace(path)
     except Exception:
         logger.exception(f"Failed fetching desktop app build from {url}")
         tmp.unlink(missing_ok=True)
-        return None
+        return path if path.exists() else None
     return path
 
 
