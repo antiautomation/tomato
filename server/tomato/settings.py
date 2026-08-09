@@ -149,6 +149,10 @@ DATABASES = {
         "PASSWORD": "postgres",
         "HOST": "db",
         "PORT": 5432,
+        # Reuse connections instead of reconnecting per request (psycopg here is the
+        # pure Python binding, so connection setup is comparatively expensive)
+        "CONN_MAX_AGE": 300,
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 
@@ -272,6 +276,9 @@ def validate_reset_times(values):
 
 
 CONSTANCE_BACKEND = "constance.backends.database.DatabaseBackend"
+# Cache config values in redis (shared by app/tasks/api processes, with write-through
+# invalidation) -- otherwise every config.X access is its own database query
+CONSTANCE_DATABASE_CACHE_BACKEND = "default"
 CONSTANCE_SUPERUSER_ONLY = False
 CONSTANCE_IGNORE_ADMIN_VERSION_CHECK = True
 _style_full_width = {"style": "width: calc(100% - 5px)"}

@@ -1,4 +1,5 @@
 from django.contrib import admin, messages
+from django.db.models import Count, Q
 from django.db.models.functions import Coalesce
 from django.template.defaultfilters import pluralize
 from django.templatetags.static import static
@@ -95,20 +96,56 @@ class AiringMixin(AiringEnabledMixin):
 
 
 class NumAssetsMixin:
+    # Relation path from the model to Asset, eg "assets" (Rotator) or "rotators__assets"
+    # (Stopset). When set, changelists get the counts via three annotations instead of
+    # three COUNT queries per row.
+    num_assets_annotation_relation = None
+
+    @staticmethod
+    def asset_count_annotations(relation):
+        def q(**kwargs):
+            return Q(**{f"{relation}__{key}": value for key, value in kwargs.items()})
+
+        # Mirrors AssetEligibleToAirQuerySet._get_currently_airing_Q() across the relation
+        now = timezone.now()
+        eligible = (
+            q(archived=False, status=Asset.Status.READY, enabled=True)
+            & (q(begin__isnull=True) | q(begin__lte=now))
+            & (q(end__isnull=True) | q(end__gte=now))
+        )
+        return {
+            "_num_assets": Count(relation, filter=q(archived=False), distinct=True),
+            "_num_assets_eligible": Count(relation, filter=eligible, distinct=True),
+            "_num_assets_archived": Count(relation, filter=q(archived=True), distinct=True),
+        }
+
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        if self.num_assets_annotation_relation and request.resolver_match.view_name.endswith("changelist"):
+            queryset = queryset.annotate(**self.asset_count_annotations(self.num_assets_annotation_relation))
+        return queryset
+
     @admin.display(description="Assets")
     def num_assets(self, obj):
-        if isinstance(obj, Stopset):
-            assets = Asset.objects.filter(rotators__in=obj.rotators.distinct().values_list("id", flat=True)).distinct()
+        if hasattr(obj, "_num_assets"):
+            total = obj._num_assets
+            num_eligible = obj._num_assets_eligible
+            num_archived = obj._num_assets_archived
         else:
-            assets = Asset.objects.filter(rotators=obj.id)
-        assets_archived = assets.filter(archived=True)
-        assets = assets.filter(archived=False)
+            if isinstance(obj, Stopset):
+                assets = Asset.objects.filter(
+                    rotators__in=obj.rotators.distinct().values_list("id", flat=True)
+                ).distinct()
+            else:
+                assets = Asset.objects.filter(rotators=obj.id)
+            assets_archived = assets.filter(archived=True)
+            assets = assets.filter(archived=False)
+            total = assets.count()
+            num_eligible = assets.eligible_to_air().count()
+            num_archived = assets_archived.count()
 
         display = []
-        total = assets.count()
-        num_eligible = assets.eligible_to_air().count()
         num_not_eligible = total - num_eligible
-        num_archived = assets_archived.count()
 
         if num_eligible:
             display.append((f"{num_eligible} eligible to air",))
@@ -123,7 +160,7 @@ class NumAssetsMixin:
 class TomatoModelAdminBase(ListPrefetchRelatedMixin, SaveCreatedByMixin, admin.ModelAdmin):
     add_fieldsets = None
     list_max_show_all = 5000
-    list_per_page = 500
+    list_per_page = 100
     no_change_fieldsets = None
     readonly_fields = ("created_by", "created_at")
     save_on_top = True
