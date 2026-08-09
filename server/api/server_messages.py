@@ -43,7 +43,7 @@ class ServerMessages(MessagesBase):
             logger.info(f"Subscribed to redis pubsubs key {REDIS_MESSAGES_PUBSUB_KEY!r}")
 
             while True:
-                redis_message = await pubsub.get_message(ignore_subscribe_messages=True)
+                redis_message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
                 if redis_message:
                     notifications = json.loads(redis_message["data"])
                     for notification in notifications:
