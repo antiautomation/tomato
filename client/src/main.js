@@ -279,7 +279,12 @@ if (squirrelCheck || !singleInstanceLock) {
     })
 
     if (!app.isPackaged && process.env.SVELTE_DEVTOOLS) {
-      win.webContents.session.setPreloads([require.resolve("svelte-devtools-standalone")])
+      // setPreloads() is deprecated as of Electron 35
+      win.webContents.session.registerPreloadScript({
+        id: "svelte-devtools",
+        type: "frame",
+        filePath: require.resolve("svelte-devtools-standalone")
+      })
     }
 
     win.webContents.on("will-navigate", (event) => {
