@@ -1,10 +1,7 @@
+// Tailwind 4 is CSS-first; this file is loaded from src/styles.css via @config and
+// carries only the bits that are awkward as static CSS. daisyUI is configured in
+// styles.css with @plugin, since daisyUI 5 is a CSS plugin.
 const materialUIColors = require("material-ui-colors")
-const daisyui = require("daisyui")
-const themes = require("daisyui/src/theming/themes")
-
-// Need to be the exact same as in src/utils.js
-const lightTheme = "emerald"
-const darkTheme = "night"
 
 // Use material UI colors
 const colors = Object.keys(materialUIColors).reduce(
@@ -42,11 +39,5 @@ module.exports = {
       },
       colors
     }
-  },
-  daisyui: {
-    logs: false,
-    darkTheme: darkTheme,
-    themes: [{ [lightTheme]: themes[lightTheme] }, { [darkTheme]: themes[darkTheme] }]
-  },
-  plugins: [daisyui]
+  }
 }
