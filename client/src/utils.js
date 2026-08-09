@@ -1,9 +1,26 @@
 import dayjs from "dayjs"
+import fs from "fs"
+import path from "path"
+import process from "process"
 
 export const urlParams = Object.fromEntries(new URLSearchParams(window.location.search).entries())
 export const isDev = urlParams.dev === "1"
 export const isPackaged = urlParams.packaged === "1"
 export const tomatoDataDir = urlParams.tomatoDataDir
+
+// Servers can inject tomato-preconfig.json into the packaged app's resources dir when
+// serving a "Download Desktop App" zip -- a fresh install then prefills the login form
+// with that server's address. A host the user has saved themselves always wins.
+export const preconfig = (() => {
+  if (!isPackaged) {
+    return {}
+  }
+  try {
+    return JSON.parse(fs.readFileSync(path.join(process.resourcesPath, "tomato-preconfig.json"), "utf8"))
+  } catch {
+    return {}
+  }
+})()
 export const progressBarAnimationFramerate = 30
 
 export const prettyDuration = (item, max) => {

@@ -200,6 +200,13 @@ STATIC_URL = "/static/"
 STATIC_ROOT = "/serve/static"
 MEDIA_URL = "/assets/"
 MEDIA_ROOT = "/serve/assets"
+
+# Prebuilt desktop app zips served by the "Download Desktop App" admin page. Zips are
+# built locally (client/) and either dropped in the directory below or uploaded to
+# object storage with DESKTOP_DOWNLOADS_BASE_URL pointing at it (fetched and cached
+# locally on first download).
+DESKTOP_DOWNLOADS_DIR = env("DESKTOP_DOWNLOADS_DIR", default="/serve/downloads")
+DESKTOP_DOWNLOADS_BASE_URL = env("DESKTOP_DOWNLOADS_BASE_URL", default="")
 LOGIN_URL = "/login/"
 FILE_FORM_MUST_LOGIN = True
 FILE_FORM_UPLOAD_DIR = "_temp_uploads"

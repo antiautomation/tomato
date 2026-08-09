@@ -9,7 +9,7 @@
   import { isFullscreen, setFullscreen } from "./stores/config"
   import { conn, login, protocolVersion, hasInternet } from "./stores/connection"
 
-  import { tomatoIcon, isDev, urlParams, isPackaged } from "./utils"
+  import { tomatoIcon, isDev, urlParams, isPackaged, preconfig } from "./utils"
 
   import Icon from "./components/Icon.svelte"
   import SyncModal from "./main/modals/Sync.svelte"
@@ -19,7 +19,7 @@
   // Sane defaults for non-packaged dev mode development
   let password = isDev && !isPackaged ? "tomato" : ""
   let username = persisted("login-username", isDev && !isPackaged ? "tomato" : "")
-  let hostUrl = persisted("login-host", isDev && !isPackaged ? "localhost" : "")
+  let hostUrl = persisted("login-host", isDev && !isPackaged ? "localhost" : preconfig.host || "")
   let showSyncModal
 
   let error = { type: urlParams.errorType || "", message: urlParams.errorMessage || "" }

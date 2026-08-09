@@ -1,0 +1,28 @@
+{% extends 'admin/extra/base.html' %}
+
+{% block content %}
+  <p>
+    Download the Tomato desktop app for your platform. Downloads come <strong>pre-configured to connect
+    to this server</strong> (<code>{{ server_host }}</code>) &mdash; unzip, launch, and log in with your
+    Tomato username and password.
+  </p>
+
+  <div style="display: flex; gap: 12px; margin: 18px 0; flex-wrap: wrap;">
+    {% for platform in platforms %}
+      {% if platform.available %}
+        <a href="?download={{ platform.key }}" class="button" style="padding: 12px 22px; font-size: 15px;">
+          &#11015;&#65039; {{ platform.label }}
+        </a>
+      {% else %}
+        <span class="button" style="padding: 12px 22px; font-size: 15px; opacity: 0.4; pointer-events: none;">
+          {{ platform.label }} (not available)
+        </span>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <p style="color: var(--body-quiet-color);">
+    Builds are zip archives of the packaged app. On macOS you may need to right-click &rsaquo; Open the
+    first time (the test builds are unsigned).
+  </p>
+{% endblock %}

@@ -1,0 +1,107 @@
+import json
+import logging
+import re
+import shutil
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+from django.conf import settings
+from django.http import FileResponse, Http404
+from django.views.generic import TemplateView
+
+from .base import AdminViewMixin
+
+
+logger = logging.getLogger(__name__)
+
+PLATFORMS = {
+    "macos": "macOS",
+    "windows": "Windows",
+    "linux": "Linux",
+}
+FETCH_TIMEOUT = 120
+
+
+def _zip_path(platform):
+    return Path(settings.DESKTOP_DOWNLOADS_DIR) / f"tomato-client-{platform}.zip"
+
+
+def _ensure_local(platform):
+    """Return the local zip path, fetching it from DESKTOP_DOWNLOADS_BASE_URL (e.g. a
+    bucket the prebuilt zips were uploaded to) into the local cache the first time."""
+    path = _zip_path(platform)
+    if path.exists():
+        return path
+    if not settings.DESKTOP_DOWNLOADS_BASE_URL:
+        return None
+
+    url = f"{settings.DESKTOP_DOWNLOADS_BASE_URL.rstrip('/')}/{path.name}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    try:
+        with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT) as response, open(tmp, "wb") as f:
+            shutil.copyfileobj(response, f)
+        tmp.rename(path)
+    except Exception:
+        logger.exception(f"Failed fetching desktop app build from {url}")
+        tmp.unlink(missing_ok=True)
+        return None
+    return path
+
+
+def _preconfig_arcname(names):
+    """Where tomato-preconfig.json belongs inside the packaged app (see client/src/utils.js)."""
+    for name in names:
+        match = re.match(r"^(.*?\.app/Contents/Resources/)", name)  # macOS
+        if match:
+            return f"{match.group(1)}tomato-preconfig.json"
+    for name in names:
+        match = re.match(r"^(.*?/resources/)", name)  # Windows/Linux
+        if match:
+            return f"{match.group(1)}tomato-preconfig.json"
+    return None
+
+
+class AdminDesktopDownloadsView(AdminViewMixin, TemplateView):
+    name = "desktop_downloads"
+    title = "Download Desktop App"
+
+    def get_context_data(self, **kwargs):
+        remote = bool(settings.DESKTOP_DOWNLOADS_BASE_URL)
+        return {
+            "platforms": [
+                {"key": key, "label": label, "available": _zip_path(key).exists() or remote}
+                for key, label in PLATFORMS.items()
+            ],
+            "server_host": self.request.get_host(),
+            **super().get_context_data(**kwargs),
+        }
+
+    def get(self, request, *args, **kwargs):
+        platform = request.GET.get("download")
+        if not platform:
+            return super().get(request, *args, **kwargs)
+        if platform not in PLATFORMS:
+            raise Http404
+
+        source = _ensure_local(platform)
+        if source is None:
+            raise Http404("No build available for this platform on this server")
+
+        # Copy the zip and append a preconfig file so a fresh install prefills this
+        # server's address (append avoids recompressing ~100MB of Electron)
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".zip", prefix="tomato-dl-")
+        tmp.close()
+        shutil.copyfile(source, tmp.name)
+        with zipfile.ZipFile(tmp.name, "a", compression=zipfile.ZIP_DEFLATED) as zf:
+            arcname = _preconfig_arcname(zf.namelist())
+            if arcname:
+                zf.writestr(arcname, json.dumps({"host": request.get_host()}))
+            else:
+                logger.warning(f"Couldn't find resources dir in {source.name}; serving without preconfig")
+
+        handle = open(tmp.name, "rb")
+        Path(tmp.name).unlink()  # POSIX: fine to unlink while the response streams it
+        return FileResponse(handle, as_attachment=True, filename=source.name)
