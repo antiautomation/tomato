@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 
+from ..utils import schedule_timezone
 from .base import NAME_MAX_LENGTH
 
 
@@ -19,7 +20,7 @@ class DJScheduleSlot(models.Model):
     notes = models.CharField(max_length=255, blank=True)
 
     def __str__(self):
-        local = timezone.localtime(self.start)
+        local = timezone.localtime(self.start, schedule_timezone())
         return f"{self.dj_name} @ {local:%Y-%m-%d %H:%M}"
 
     class Meta:

@@ -3,6 +3,7 @@ import datetime
 from decimal import Decimal
 from pathlib import Path
 import re
+import zoneinfo
 
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.utils.safestring import mark_safe
@@ -22,6 +23,14 @@ DOMAIN_NAME = env("DOMAIN_NAME", default=None)
 REQUIRE_STRONG_PASSWORDS = env("REQUIRE_STRONG_PASSWORDS", default=not DEBUG)
 SECRET_KEY = env("SECRET_KEY")
 TIME_ZONE = env("TIMEZONE", default="US/Pacific")
+
+# The DJ schedule and air-slot statistics are always interpreted and displayed in
+# the station's on-site timezone, independent of TIMEZONE (which drives the admin)
+SCHEDULE_TIMEZONE = env("SCHEDULE_TIMEZONE", default="America/Los_Angeles")
+try:
+    zoneinfo.ZoneInfo(SCHEDULE_TIMEZONE)
+except zoneinfo.ZoneInfoNotFoundError:
+    raise ImproperlyConfigured(f"SCHEDULE_TIMEZONE {SCHEDULE_TIMEZONE!r} is not a valid timezone")
 
 DEBUG_LOGS_PORT = env.int("DEBUG_LOGS_PORT", default=8002)
 

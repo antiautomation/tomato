@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from tomato.models import DJScheduleSlot
+from tomato.utils import schedule_timezone
 
 
 class Command(BaseCommand):
@@ -16,7 +17,7 @@ class Command(BaseCommand):
         parser.add_argument("--clear", action="store_true", help="Delete all existing schedule slots first")
 
     def handle(self, *args, **options):
-        tz = timezone.get_default_timezone()
+        tz = schedule_timezone()  # CSV times are BRC local, regardless of the server's TIMEZONE
         slots = []
         with open(options["csvfile"], newline="") as f:
             for line, row in enumerate(csv.DictReader(f), start=2):

@@ -3,8 +3,8 @@
 Buckets client log activity into two-hour air slots (anchored at a configurable
 start time), matches slots against the imported DJ schedule, and rolls stopset
 compliance up per DJ so managers can see who is and isn't running stop sets.
-All bucketing happens in the server's local timezone, matching how the schedule
-is written.
+All bucketing and display happens in SCHEDULE_TIMEZONE (BRC time), regardless
+of the server's configured TIMEZONE -- that's how the schedule is written.
 """
 
 import datetime
@@ -18,6 +18,7 @@ from django.utils import timezone
 from constance import config
 
 from .models import Asset, ClientLogEntry, DJScheduleSlot, Rotator, Stopset
+from .utils import schedule_timezone
 
 SLOT_LENGTH = datetime.timedelta(hours=2)
 STOPSET_TYPES = (
@@ -70,7 +71,7 @@ def expected_stopsets(slot_seconds):
 
 def _local_day_start(local_date):
     midnight = datetime.datetime.combine(local_date, datetime.time(0, 0))
-    return timezone.make_aware(midnight, timezone.get_default_timezone()) + datetime.timedelta(minutes=slot_anchor())
+    return timezone.make_aware(midnight, schedule_timezone()) + datetime.timedelta(minutes=slot_anchor())
 
 
 def _schedule_for(start, end):
@@ -101,6 +102,7 @@ def slots_payload(local_date, now=None):
     schedule = _schedule_for(day_start, day_end)
     expected = expected_stopsets(SLOT_LENGTH.total_seconds())
 
+    tz = schedule_timezone()
     slots = []
     for i in range(int(datetime.timedelta(days=1) / SLOT_LENGTH)):
         start, end = day_start + i * SLOT_LENGTH, day_start + (i + 1) * SLOT_LENGTH
@@ -109,9 +111,9 @@ def slots_payload(local_date, now=None):
         played = c[ClientLogEntry.Type.PLAYED_STOPSET]
         slots.append(
             {
-                "start": timezone.localtime(start).isoformat(timespec="minutes"),
-                "end": timezone.localtime(end).isoformat(timespec="minutes"),
-                "label": f"{timezone.localtime(start):%H:%M}–{timezone.localtime(end):%H:%M}",
+                "start": timezone.localtime(start, tz).isoformat(timespec="minutes"),
+                "end": timezone.localtime(end, tz).isoformat(timespec="minutes"),
+                "label": f"{timezone.localtime(start, tz):%H:%M}–{timezone.localtime(end, tz):%H:%M}",
                 "dj": matched.dj_name if matched else None,
                 "notes": matched.notes if matched else "",
                 "current": start <= now < end,
@@ -138,10 +140,11 @@ def slots_payload(local_date, now=None):
 def current_slot_summary(now=None):
     """Compact on-air payload broadcast to desktop clients: who's on, who's next, this slot's numbers."""
     now = now or timezone.now()
+    tz = schedule_timezone()
     current = DJScheduleSlot.objects.filter(start__lte=now, end__gt=now).first()
     next_slot = DJScheduleSlot.objects.filter(start__gt=now).order_by("start").first()
 
-    day_start = _local_day_start(timezone.localdate(now))
+    day_start = _local_day_start(timezone.localdate(now, tz))
     if day_start > now:  # an anchor later than now's time of day means the slot day began yesterday
         day_start -= datetime.timedelta(days=1)
     index = int((now - day_start) // SLOT_LENGTH)
@@ -154,15 +157,18 @@ def current_slot_summary(now=None):
         counts[entry_type] += 1
 
     return {
-        "on_air": {"dj": current.dj_name, "until": timezone.localtime(current.end).isoformat(timespec="minutes")}
+        "on_air": {"dj": current.dj_name, "until": timezone.localtime(current.end, tz).isoformat(timespec="minutes")}
         if current
         else None,
-        "next_up": {"dj": next_slot.dj_name, "at": timezone.localtime(next_slot.start).isoformat(timespec="minutes")}
+        "next_up": {
+            "dj": next_slot.dj_name,
+            "at": timezone.localtime(next_slot.start, tz).isoformat(timespec="minutes"),
+        }
         if next_slot
         else None,
         "slot": {
-            "start": timezone.localtime(slot_start).isoformat(timespec="minutes"),
-            "end": timezone.localtime(slot_end).isoformat(timespec="minutes"),
+            "start": timezone.localtime(slot_start, tz).isoformat(timespec="minutes"),
+            "end": timezone.localtime(slot_end, tz).isoformat(timespec="minutes"),
             "played_stopsets": counts[ClientLogEntry.Type.PLAYED_STOPSET],
             "skipped_stopsets": counts[ClientLogEntry.Type.SKIPPED_STOPSET],
             "overdue": counts[ClientLogEntry.Type.OVERDUE],

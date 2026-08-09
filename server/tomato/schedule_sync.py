@@ -23,6 +23,7 @@ from constance import config
 
 from .models import DJScheduleSlot
 from .schedule_convert import extract_grid, slots_from_grid
+from .utils import schedule_timezone
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,7 @@ def fetch_and_parse(url, sheet_name=None):
     worksheet = workbook[sheet_name] if sheet_name else workbook.worksheets[0]
     dates, times, grid = extract_grid(worksheet)
 
-    tz = timezone.get_default_timezone()
+    tz = schedule_timezone()  # sheet times are BRC local, regardless of the server's TIMEZONE
     slots = [
         (timezone.make_aware(start, tz), timezone.make_aware(end, tz), dj, notes)
         for start, end, dj, notes in slots_from_grid(dates, times, grid)

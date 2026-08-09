@@ -3,6 +3,7 @@ import logging
 import os
 from pathlib import Path
 import threading
+import zoneinfo
 
 from huey import PriorityRedisHuey
 
@@ -15,6 +16,14 @@ from .constants import REDIS_MESSAGES_PUBSUB_KEY
 
 
 logger = logging.getLogger(__name__)
+
+
+def schedule_timezone():
+    """The station's on-site timezone (BRC time), used for the DJ schedule and slot
+    statistics regardless of the server's configured TIMEZONE."""
+    from django.conf import settings
+
+    return zoneinfo.ZoneInfo(settings.SCHEDULE_TIMEZONE)
 
 
 def once_at_startup(crontab):

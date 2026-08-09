@@ -15,8 +15,10 @@ ways:
 
 ## Canonical CSV format
 
-One row per air slot. Header required. Times are naive local (server timezone),
-ISO `YYYY-MM-DDTHH:MM`. Slots may be any length and need not be contiguous.
+One row per air slot. Header required. Times are naive ISO `YYYY-MM-DDTHH:MM`
+in **BRC local time** (`SCHEDULE_TIMEZONE`, default `America/Los_Angeles`) —
+they are interpreted in that timezone no matter what the server's `TIMEZONE` is
+set to. Slots may be any length and need not be contiguous.
 
 ```csv
 start,end,dj,notes

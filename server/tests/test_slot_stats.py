@@ -86,6 +86,20 @@ def test_dj_rollup_attribution():
 
 
 @pytest.mark.django_db
+def test_schedule_times_ignore_server_timezone(settings):
+    import zoneinfo
+
+    settings.TIME_ZONE = "US/Eastern"
+    brc = zoneinfo.ZoneInfo("America/Los_Angeles")
+    # 00:30 BRC time (03:30 Eastern) must land in the BRC day's first slot
+    log(datetime.datetime(2026, 8, 20, 0, 30, tzinfo=brc), ClientLogEntry.Type.PLAYED_STOPSET)
+
+    payload = slots_payload(datetime.date(2026, 8, 20), now=datetime.datetime(2026, 8, 21, 0, tzinfo=brc))
+    assert payload["slots"][0]["label"].startswith("00:00")
+    assert payload["slots"][0]["played_stopsets"] == 1
+
+
+@pytest.mark.django_db
 def test_current_slot_summary():
     from tomato.slot_stats import current_slot_summary
 
