@@ -318,6 +318,24 @@ CONSTANCE_ADDITIONAL_FIELDS = {
             "required": True,
         },
     ),
+    "optional_url_text": (
+        "django.forms.CharField",
+        {
+            "max_length": 500,
+            "widget": "django.forms.TextInput",
+            "widget_kwargs": {"attrs": _style_full_width},
+            "required": False,
+        },
+    ),
+    "optional_short_text": (
+        "django.forms.CharField",
+        {
+            "max_length": 50,
+            "widget": "django.forms.TextInput",
+            "widget_kwargs": {"attrs": _style_full_width},
+            "required": False,
+        },
+    ),
     "stopset_preload_count": (
         "django.forms.IntegerField",
         {
@@ -495,6 +513,28 @@ CONSTANCE_CONFIG = {
         "clock",
     ),
     "ENABLE_ASSET_DELETION": (True, "If disabled, no one can delete assets (can only archive soft delete)"),
+    "DASHBOARD_SLOT_START_TIME": (
+        "00:00",
+        mark_safe(
+            "Time of day (<code>HH:MM</code>) the dashboard's two-hour air slot grid starts at. For example"
+            " <code>01:00</code> makes slots run 1-3, 3-5, and so on."
+        ),
+        "short_text",
+    ),
+    "DJ_SCHEDULE_SYNC_URL": (
+        "",
+        mark_safe(
+            "Google Sheets URL of the DJ schedule to sync hourly (paste the normal <code>/edit</code> URL; the"
+            " sheet must be link-shared). Any direct xlsx URL also works. <strong>Leave empty to disable</strong>"
+            " syncing and manage the schedule via <code>import_dj_schedule</code> / the admin instead."
+        ),
+        "optional_url_text",
+    ),
+    "DJ_SCHEDULE_SYNC_SHEET": (
+        "",
+        "Worksheet (tab) name to read the schedule from. Leave empty for the first tab.",
+        "optional_short_text",
+    ),
 }
 
 CONSTANCE_CONFIG_FIELDSETS = OrderedDict((
@@ -535,8 +575,15 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict((
             "END_DATE_PRIORITY_WEIGHT_MULTIPLIER",
         ),
     ),
+    (
+        "Dashboard",
+        ("DASHBOARD_SLOT_START_TIME", "DJ_SCHEDULE_SYNC_URL", "DJ_SCHEDULE_SYNC_SHEET"),
+    ),
 ))
-CONSTANCE_SERVER_ONLY_SETTINGS = set(CONSTANCE_CONFIG_FIELDSETS["Server audio processing"])
+# Dashboard settings are server-only too: clients have no use for them
+CONSTANCE_SERVER_ONLY_SETTINGS = set(CONSTANCE_CONFIG_FIELDSETS["Server audio processing"]) | set(
+    CONSTANCE_CONFIG_FIELDSETS["Dashboard"]
+)
 
 SHELL_PLUS_IMPORTS = [
     "from constance import config",

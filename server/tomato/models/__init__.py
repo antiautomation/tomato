@@ -1,6 +1,7 @@
 from .asset import Asset, AssetAlternate, SavedAssetFile
 from .base import NAME_MAX_LENGTH
 from .client_log_entry import ClientLogEntry
+from .dj_schedule import DJScheduleSlot
 from .import_export import (
     REQUIRED_EMPTY_FOR_IMPORT_MODEL_CLASSES,
     ImportTomatoDataException,
@@ -17,6 +18,7 @@ __all__ = (
     Asset,
     AssetAlternate,
     ClientLogEntry,
+    DJScheduleSlot,
     export_data_as_zip,
     ImportTomatoDataException,
     import_data_from_zip,

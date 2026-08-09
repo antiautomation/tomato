@@ -14,7 +14,7 @@ from constance.admin import Config
 
 from ..constants import COLORS_DICT, HELP_DOCS_URL, PROTOCOL_VERSION
 from ..dashboard import has_dashboard_access
-from ..models import Asset, AssetAlternate, ClientLogEntry, Rotator, Stopset, User
+from ..models import Asset, AssetAlternate, ClientLogEntry, DJScheduleSlot, Rotator, Stopset, User
 from .asset import AssetAdmin, AssetAlternateAdmin
 from .client_log_entry import ClientLogEntryAdmin
 from .config import ConfigAdmin
@@ -120,7 +120,17 @@ class TomatoAdminSite(admin.AdminSite):
 
 admin_site = TomatoAdminSite()
 
+
+class DJScheduleSlotAdmin(admin.ModelAdmin):
+    list_display = ("dj_name", "start", "end", "notes")
+    list_filter = (("start", admin.DateFieldListFilter),)
+    search_fields = ("dj_name",)
+    date_hierarchy = "start"
+    ordering = ("start",)
+
+
 admin_site.register(Asset, AssetAdmin)
+admin_site.register(DJScheduleSlot, DJScheduleSlotAdmin)
 admin_site.register(AssetAlternate, AssetAlternateAdmin)
 admin_site.register(ClientLogEntry, ClientLogEntryAdmin)
 admin_site.register([Config], ConfigAdmin)

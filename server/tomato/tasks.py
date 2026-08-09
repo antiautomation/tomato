@@ -129,6 +129,13 @@ def bulk_process_assets(assets, *, user=None, from_command_line_import=False):
         user_messages_api.success(user, f"Processing {len(assets)} uploaded audio assets in the background...")
 
 
+@djhuey.db_periodic_task(once_at_startup(crontab(minute="10")))
+def sync_dj_schedule():
+    from .schedule_sync import sync
+
+    sync()
+
+
 @djhuey.db_periodic_task(once_at_startup(crontab(hour="*/6", minute="5")))
 def cleanup():
     # Delete unused uploaded files

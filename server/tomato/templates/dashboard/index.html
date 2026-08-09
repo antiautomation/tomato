@@ -101,6 +101,16 @@
       .cat-wait .d { color: var(--warn); }
       .cat-auth .d { color: var(--accent); }
 
+      .daynav { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+      .daynav .date { flex: 1; text-align: center; font-weight: 600; font-size: 12px; }
+      .slot-row.current { background: #24303f; }
+      .slot-row .time { flex: none; font-size: 11px; color: var(--dim); width: 76px; }
+      .slot-row.current .time { color: var(--accent); }
+      .slot-row .score { flex: none; font-weight: 700; font-size: 13px; }
+      .slot-row .score.ok { color: var(--ok); }
+      .slot-row .score.bad { color: var(--bad); }
+      .slot-row.future .score, .slot-row.future .name, .slot-row.future .time { opacity: 0.45; }
+
       .empty { padding: 10px; color: var(--dim); font-size: 12px; }
       #toast {
         position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
@@ -131,6 +141,21 @@
       <section>
         <h2><span>Stop sets</span><span id="stop-count"></span></h2>
         <div id="stopsets"><div class="empty">Loading…</div></div>
+      </section>
+
+      <section>
+        <h2><span>Air slots</span><span id="onair"></span></h2>
+        <div class="daynav">
+          <button id="slot-prev">‹</button>
+          <div class="date num" id="slot-date"></div>
+          <button id="slot-next">›</button>
+        </div>
+        <div id="slots"><div class="empty">Loading…</div></div>
+      </section>
+
+      <section id="djs-section" hidden>
+        <h2><span>DJ stop sets — all days</span><span id="djs-count"></span></h2>
+        <div id="djs"></div>
       </section>
 
       <section id="expiring-section" hidden>
@@ -264,8 +289,71 @@
           : '<div class="empty">No activity yet.</div>'
       }
 
+      // Air slot statistics: two-hour slots matched against the DJ schedule
+      let slotDate = null // null = today (server decides)
+      let slotNav = { prev: null, next: null }
+
+      const renderSlots = (d) => {
+        slotNav = { prev: d.prev_date, next: d.next_date }
+        $("slot-date").textContent = d.date
+        const synced = d.schedule_synced_at ? ` · synced ${clock(d.schedule_synced_at)}` : ""
+        $("onair").textContent = (d.on_air ? `on air: ${d.on_air.dj}` : "") + synced
+
+        $("slots").innerHTML = d.slots
+          .map((s) => {
+            const score =
+              s.expected_stopsets == null
+                ? `${s.played_stopsets}`
+                : `${s.played_stopsets}/${s.expected_stopsets}`
+            const cls = s.ok === null ? "" : s.ok ? "ok" : "bad"
+            const pills = []
+            if (s.skipped_stopsets) pills.push(`<span class="pill off">${s.skipped_stopsets} skipped</span>`)
+            if (s.overdue) pills.push(`<span class="pill bad">${s.overdue} overdue</span>`)
+            if (s.current) pills.push('<span class="pill" style="color:var(--accent);border-color:var(--accent)">now</span>')
+            return (
+              `<div class="row slot-row ${s.current ? "current" : ""} ${s.future ? "future" : ""}">` +
+              `<div class="time num">${s.label}</div>` +
+              `<div class="body"><div class="name">${s.dj || "—"}${pills.join("")}</div>` +
+              (s.notes ? `<div class="meta">${s.notes}</div>` : "") +
+              `<div class="meta num">${s.played_assets} asset(s) played</div></div>` +
+              `<div class="score num ${cls}">${score}</div></div>`
+            )
+          })
+          .join("")
+
+        $("djs-section").hidden = !d.djs.length
+        $("djs-count").textContent = d.djs.length ? `${d.djs.length} DJs` : ""
+        $("djs").innerHTML = d.djs
+          .map((j) => {
+            const pct = j.compliance
+            const cls = pct === null ? "" : pct < 60 ? "bad" : pct < 90 ? "warn" : "ok"
+            return (
+              `<div class="row"><div class="body"><div class="name">${j.dj}</div>` +
+              `<div class="meta num">${j.played}/${j.expected || "?"} stop sets · ${j.skipped} skipped · ` +
+              `${j.overdue} overdue · ${j.slots} slot(s)</div></div>` +
+              `<div class="score num ${cls}">${pct === null ? "—" : pct + "%"}</div></div>`
+            )
+          })
+          .join("")
+      }
+
+      const loadSlots = async () => {
+        try {
+          const url = "/dashboard/slots.json" + (slotDate ? `?date=${slotDate}` : "")
+          const res = await fetch(url, { headers: { "X-Requested-With": "fetch" } })
+          if (!res.ok) throw new Error(res.status)
+          renderSlots(await res.json())
+        } catch (e) {
+          console.error(e)
+        }
+      }
+
+      $("slot-prev").addEventListener("click", () => { slotDate = slotNav.prev; loadSlots() })
+      $("slot-next").addEventListener("click", () => { slotDate = slotNav.next; loadSlots() })
+
       let refreshTimer
       const load = async () => {
+        loadSlots()
         try {
           const res = await fetch("/dashboard/data.json", { headers: { "X-Requested-With": "fetch" } })
           if (res.status === 403) {

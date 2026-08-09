@@ -20,6 +20,8 @@ from constance import config
 
 from .constants import COLORS_DICT, PROTOCOL_VERSION
 from .models import Asset, ClientLogEntry, Rotator, Stopset
+from .schedule_sync import last_synced_at
+from .slot_stats import dj_rollup, slots_payload
 
 
 # Rotators/stop sets that can't contribute audio are the thing most worth catching early
@@ -220,6 +222,19 @@ def dashboard_data(request):
         "stopset": request.user.has_perm("tomato.delete_stopset"),
     }
     payload["user"] = request.user.username
+    return JsonResponse(payload)
+
+
+@dashboard_access_required
+def dashboard_slots(request):
+    try:
+        local_date = datetime.date.fromisoformat(request.GET.get("date", ""))
+    except ValueError:
+        local_date = timezone.localdate()
+    payload = slots_payload(local_date)
+    payload["djs"] = dj_rollup()
+    synced = last_synced_at()
+    payload["schedule_synced_at"] = timezone.localtime(synced).isoformat(timespec="minutes") if synced else None
     return JsonResponse(payload)
 
 
