@@ -1,10 +1,9 @@
 <script>
-  import { noop } from "svelte/internal"
   import Icon from "../../components/Icon.svelte"
   import Modal from "../../components/Modal.svelte"
 
   import musicIcon from "@iconify/icons-mdi/music"
-  import { prettyDuration } from "../../utils"
+  import { noop, prettyDuration } from "../../utils"
 
   export let show = false
   export let rotator = null

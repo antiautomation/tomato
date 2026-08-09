@@ -95,7 +95,7 @@ const runBuild = async () => {
     loader: { ".svg": "text" },
     plugins: [
       sveltePlugin({
-        compilerOptions: { dev: isDev, enableSourcemap: true }
+        compilerOptions: { dev: isDev }
       }),
       stylePlugin({
         postcss: {

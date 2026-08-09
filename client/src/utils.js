@@ -40,6 +40,9 @@ export const prettyDatetimeShort = (datetime) => datetime.format("YYYY/M/D @ h:m
 
 export const upperCaseFirst = (s) => `${s.charAt(0).toUpperCase()}${s.substr(1)}`
 
+// Was imported from svelte/internal, which is private and no longer exists in Svelte 5
+export const noop = () => {}
+
 export const debounceFunc = (fn, limit, timeWindow, fnName) => {
   let callTimes = []
 
