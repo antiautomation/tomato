@@ -1,6 +1,5 @@
 import json
 import logging
-import math
 
 import redis.asyncio as redis
 
@@ -14,7 +13,7 @@ from .utils import task
 
 logger = logging.getLogger(__name__)
 DB_QUEUE_DEDUPE_TIMEOUT = 0.2
-DB_QUEUE_NUM_DEDUPE_TIMEOUTS_WITH_NO_MESSAGES_BEFORE_REFRESH = math.floor(90 / DB_QUEUE_DEDUPE_TIMEOUT)  # 90 seconds
+MAX_MESSAGES_PER_DEDUPE_BATCH = 50
 
 
 class ServerMessages(MessagesBase):
@@ -43,17 +42,41 @@ class ServerMessages(MessagesBase):
             logger.info(f"Subscribed to redis pubsubs key {REDIS_MESSAGES_PUBSUB_KEY!r}")
 
             while True:
-                redis_message = await pubsub.get_message(ignore_subscribe_messages=True)
-                if redis_message:
-                    notifications = json.loads(redis_message["data"])
-                    for notification in notifications:
+                redis_message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+                if redis_message is None:
+                    continue
+
+                # Coalesce bursts of db-change messages (eg a bulk upload completing across many
+                # huey workers) into a single re-serialization + broadcast: keep draining until a
+                # DB_QUEUE_DEDUPE_TIMEOUT quiet gap, then process one combined db-change. Other
+                # message types are processed immediately as they arrive.
+                pending_db_change_force = None
+                num_messages = 0
+                while redis_message is not None:
+                    for notification in json.loads(redis_message["data"]):
                         if isinstance(notification, str):
                             message_type, message = notification, None
                         else:
                             message_type, message = notification
 
                         logger.debug(f"Got redis notification: {message_type}: ({message=!r}")
-                        await self.process(message_type, message or {})
+                        if message_type == ServerMessageTypes.DB_CHANGE:
+                            force = (message or {}).get("force", False)
+                            pending_db_change_force = bool(pending_db_change_force) or force
+                        else:
+                            await self.process(message_type, message or {})
+
+                    num_messages += 1
+                    if num_messages >= MAX_MESSAGES_PER_DEDUPE_BATCH:
+                        # Don't starve on a continuous stream -- flush now, the outer loop
+                        # picks up whatever is still queued
+                        break
+                    redis_message = await pubsub.get_message(
+                        ignore_subscribe_messages=True, timeout=DB_QUEUE_DEDUPE_TIMEOUT
+                    )
+
+                if pending_db_change_force is not None:
+                    await self.process(ServerMessageTypes.DB_CHANGE, {"force": pending_db_change_force})
 
 
 server_messages = ServerMessages()
