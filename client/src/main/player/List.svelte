@@ -63,7 +63,7 @@
                 <div
                   class="flex min-h-[4.75rem] items-center gap-3 overflow-hidden px-3 py-1"
                   style={asset.playable && !asset.error && !asset.finished && !asset.queueForSkip
-                    ? `background: linear-gradient(to right, color-mix(in oklab, oklch(var(--s)) 90%, black) 0%, color-mix(in oklab, oklch(var(--s)) 90%, black) ${asset.percentDone}%, oklch(var(--s)) ${asset.percentDone}%, oklch(var(--s)) 100%);`
+                    ? `background: linear-gradient(to right, color-mix(in oklab, var(--color-secondary) 90%, black) 0%, color-mix(in oklab, var(--color-secondary) 90%, black) ${asset.percentDone}%, var(--color-secondary) ${asset.percentDone}%, var(--color-secondary) 100%);`
                     : ""}
                   class:text-secondary-content={asset.playable &&
                     !asset.error &&
@@ -262,7 +262,7 @@
           <div class="border-l-4 pl-2" class:border-base-content={!isFirstItem} class:border-success={isFirstItem}>
             <div
               class="text-neutral-content flex min-h-[4.75rem] items-center gap-3 overflow-hidden px-3 py-1"
-              style:background-image={`linear-gradient(to right, color-mix(in oklab, oklch(var(--n)) 90%, black) 0%, color-mix(in oklab, oklch(var(--n)) 90%, black) ${item.percentDone}%, oklch(var(--n)) ${item.percentDone}%, oklch(var(--n)) 100%)`}
+              style:background-image={`linear-gradient(to right, color-mix(in oklab, var(--color-neutral) 90%, black) 0%, color-mix(in oklab, var(--color-neutral) 90%, black) ${item.percentDone}%, var(--color-neutral) ${item.percentDone}%, var(--color-neutral) 100%)`}
             >
               {#if $userConfig.uiMode >= 2}
                 <div class="flex items-center">

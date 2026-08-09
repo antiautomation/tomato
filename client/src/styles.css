@@ -24,14 +24,19 @@
   font-size: 0.9em;
 }
 
-svg {
-  @apply h-16 w-16;
-}
+/* Default sizing/selection rules live in the base layer so that per-element
+   utility classes (h-6, select-text, ...) still win. Tailwind 4 puts utilities
+   in a cascade layer, and unlayered rules would always beat them. */
+@layer base {
+  svg {
+    @apply h-16 w-16;
+  }
 
-:not(input):not(textarea),
-:not(input):not(textarea)::after,
-:not(input):not(textarea)::before {
-  @apply select-none;
+  :not(input):not(textarea),
+  :not(input):not(textarea)::after,
+  :not(input):not(textarea)::before {
+    @apply select-none;
+  }
 }
 
 .animate-pulse {

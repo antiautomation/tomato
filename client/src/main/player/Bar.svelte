@@ -45,7 +45,7 @@
   let defaultWaveColor
   $: {
     $isDark // Color changes on dark mode switch
-    defaultWaveColor = `oklch(${getComputedStyle(document.body).getPropertyValue("--bc")})`
+    defaultWaveColor = getComputedStyle(document.body).getPropertyValue("--color-base-content")
   }
 
   $: if (wavesurfer) {
