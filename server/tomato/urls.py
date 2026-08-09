@@ -4,6 +4,7 @@ from django.contrib.auth import views as auth
 from django.urls import include, path, re_path
 
 from tomato.admin import admin_site
+from tomato.dashboard import dashboard, dashboard_action, dashboard_data, dashboard_manifest, dashboard_service_worker
 from tomato.views import debug_json, dismiss_message, server_logs
 
 
@@ -11,6 +12,11 @@ urlpatterns = [
     path("dismiss_message", dismiss_message, name="dismiss_message"),
     path("upload/", include("django_file_form.urls")),
     re_path("^server_logs/", server_logs, name="server_logs"),
+    path("dashboard/", dashboard, name="dashboard"),
+    path("dashboard/data.json", dashboard_data, name="dashboard_data"),
+    path("dashboard/action", dashboard_action, name="dashboard_action"),
+    path("dashboard/manifest.webmanifest", dashboard_manifest, name="dashboard_manifest"),
+    path("dashboard/sw.js", dashboard_service_worker, name="dashboard_service_worker"),
 ]
 
 if settings.EMAIL_ENABLED:

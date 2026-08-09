@@ -13,6 +13,7 @@ from constance import config as constance_config
 from constance.admin import Config
 
 from ..constants import COLORS_DICT, HELP_DOCS_URL, PROTOCOL_VERSION
+from ..dashboard import has_dashboard_access
 from ..models import Asset, AssetAlternate, ClientLogEntry, Rotator, Stopset, User
 from .asset import AssetAdmin, AssetAlternateAdmin
 from .client_log_entry import ClientLogEntryAdmin
@@ -82,6 +83,9 @@ class TomatoAdminSite(admin.AdminSite):
             for view in extra_views
             if view.check_perms(request) and not view.hide_from_app_list
         ]
+
+        if has_dashboard_access(request.user):
+            app_list_extra.append({"url": "dashboard", "title": "Mobile dashboard", "external": True})
 
         if request.user.is_superuser:
             app_list_extra.append({"url": "server_logs", "title": "Server logs", "external": True})
