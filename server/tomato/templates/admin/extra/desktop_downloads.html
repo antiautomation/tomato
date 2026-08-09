@@ -22,7 +22,9 @@
   </div>
 
   <p style="color: var(--body-quiet-color);">
-    Builds are zip archives of the packaged app. On macOS you may need to right-click &rsaquo; Open the
-    first time (the test builds are unsigned).
+    Builds are zip archives of the packaged app. <strong>macOS</strong>: these test builds are unsigned,
+    so Gatekeeper will claim the app is &ldquo;damaged&rdquo;. It isn't &mdash; click Cancel, then remove
+    the quarantine flag and open it normally:
   </p>
+  <pre style="padding: 10px; background: var(--darkened-bg); border-radius: 6px; overflow-x: auto;">xattr -dr com.apple.quarantine ~/Downloads/Tomato-darwin-arm64/Tomato.app</pre>
 {% endblock %}
