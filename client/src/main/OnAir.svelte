@@ -2,14 +2,12 @@
   import { onAir } from "../stores/onair"
 
   const clock = (iso) => (iso || "").slice(11, 16)
-  // Include the date when the timestamp isn't today (e.g. "next up" before the event starts)
-  const when = (iso) => {
+  // All timestamps arrive rendered in BRC local time; display them verbatim. Include
+  // the date when it isn't the current BRC day (e.g. "next up" before the event starts),
+  // judged against the server's current slot rather than this machine's clock.
+  const when = (iso, today) => {
     if (!iso) return ""
-    const now = new Date()
-    const localToday =
-      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-` +
-      `${String(now.getDate()).padStart(2, "0")}`
-    return iso.slice(0, 10) === localToday ? clock(iso) : `${iso.slice(5, 10)} ${clock(iso)}`
+    return iso.slice(0, 10) === today ? clock(iso) : `${iso.slice(5, 10)} ${clock(iso)}`
   }
 
   $: slot = $onAir?.slot
@@ -28,7 +26,7 @@
     {/if}
     {#if $onAir.next_up}
       <span class="opacity-75">
-        Next: <span class="font-semibold">{$onAir.next_up.dj}</span> at {when($onAir.next_up.at)}
+        Next: <span class="font-semibold">{$onAir.next_up.dj}</span> at {when($onAir.next_up.at, slot?.start.slice(0, 10))}
       </span>
     {/if}
     {#if slot}
