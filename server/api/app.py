@@ -20,12 +20,13 @@ django.setup()
 
 from .base import SERVER_STATUS
 from .connections import admins, users
-from .schemas import greeting_schema
+from .schemas import OutgoingAdminMessageTypes, OutgoingUserMessageTypes, greeting_schema
 from .server_messages import server_messages
-from .utils import RUNNING_TASKS, TomatoAuthError, init_logger
+from .utils import RUNNING_TASKS, TomatoAuthError, init_logger, retry_on_failure
 
 
 logger = logging.getLogger(__name__)
+HEARTBEAT_INTERVAL = 30
 
 
 async def index(request: Request):
@@ -67,11 +68,20 @@ async def status(request: Request):
     return JSONResponse(SERVER_STATUS)
 
 
+async def send_heartbeats():
+    # Lets clients detect a silently dead connection (they can't observe protocol-level pings)
+    while True:
+        await asyncio.sleep(HEARTBEAT_INTERVAL)
+        await users.broadcast(OutgoingUserMessageTypes.PING)
+        await admins.broadcast(OutgoingAdminMessageTypes.PING)
+
+
 async def startup():
     init_logger()
 
     await users.init_last_serialized_data()
     server_messages.consume_redis_notifications()
+    RUNNING_TASKS.append(asyncio.create_task(retry_on_failure(send_heartbeats)))
 
 
 async def shutdown():
