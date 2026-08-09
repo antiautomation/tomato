@@ -27,6 +27,8 @@ RUN if [ "$DEBUG" -a "$DEBUG" != '0' ]; then \
     && apt-get upgrade -y \
     && apt-get install --no-install-recommends -y \
         ffmpeg \
+        gettext-base \
+        nginx \
         sox \
         $([ "$DEBUG" -a "$DEBUG" != '0' ] && echo \
             bash-completion \
@@ -68,6 +70,8 @@ RUN poetry install $([ -z "$DEBUG" -o "$DEBUG" = '0' ] && echo '--without=dev') 
 COPY *.py *.sh constants.json /app/
 COPY tomato/ /app/tomato/
 COPY api/ /app/api/
+COPY railway/ /app/railway/
+RUN chmod +x /app/railway/start.sh
 COPY --from=node-packages /vendor/node_modules/ /app/tomato/static/vendor/node_modules/
 WORKDIR /app
 

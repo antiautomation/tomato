@@ -3,6 +3,8 @@ import logging
 
 import redis.asyncio as redis
 
+from django.conf import settings
+
 from tomato.constants import REDIS_MESSAGES_PUBSUB_KEY
 
 from .base import MessagesBase
@@ -35,7 +37,7 @@ class ServerMessages(MessagesBase):
 
     @task
     async def consume_redis_notifications(self):
-        conn = redis.Redis(host="redis")
+        conn = redis.Redis.from_url(settings.REDIS_URL)
 
         async with conn.pubsub() as pubsub:
             await pubsub.subscribe(REDIS_MESSAGES_PUBSUB_KEY)

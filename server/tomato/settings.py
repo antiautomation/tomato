@@ -78,6 +78,9 @@ if DOMAIN_NAME:
     ALLOWED_HOSTS.add(DOMAIN_NAME)
 ALLOWED_HOSTS = list(ALLOWED_HOSTS)
 
+if DOMAIN_NAME:
+    CSRF_TRUSTED_ORIGINS = [f"https://{DOMAIN_NAME}"]
+
 if DEBUG:
     DENIED_PATHS = ("/utils/configure_live_clients_iframe/",)
     # Show debug toolbar
@@ -150,20 +153,18 @@ SILENCED_SYSTEM_CHECKS = ("admin.E404",)  # Needed for django-user-messages
 WSGI_APPLICATION = "tomato.wsgi.application"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# Overridable for managed hosting (e.g. Railway); defaults match docker-compose
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": "postgres",
-        "USER": "postgres",
-        "PASSWORD": "postgres",
-        "HOST": "db",
-        "PORT": 5432,
+        **env.db_url("DATABASE_URL", default="postgres://postgres:postgres@db:5432/postgres"),
         # Reuse connections instead of reconnecting per request (psycopg here is the
         # pure Python binding, so connection setup is comparatively expensive)
         "CONN_MAX_AGE": 300,
         "CONN_HEALTH_CHECKS": True,
     }
 }
+
+REDIS_URL = env("REDIS_URL", default="redis://redis")
 
 HUEY = {
     "results": False,
@@ -175,7 +176,7 @@ HUEY = {
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": "redis://redis",
+        "LOCATION": REDIS_URL,
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
             "CONNECTION_POOL_KWARGS": {"max_connections": 50, "retry_on_timeout": True},
@@ -538,7 +539,7 @@ CONSTANCE_CONFIG = {
         "short_text",
     ),
     "DJ_SCHEDULE_SYNC_URL": (
-        "",
+        env("DJ_SCHEDULE_SYNC_URL_DEFAULT", default=""),
         mark_safe(
             "Google Sheets URL of the DJ schedule to sync hourly (paste the normal <code>/edit</code> URL; the"
             " sheet must be link-shared). Any direct xlsx URL also works. <strong>Leave empty to disable</strong>"
@@ -547,12 +548,12 @@ CONSTANCE_CONFIG = {
         "optional_url_text",
     ),
     "DJ_SCHEDULE_SYNC_SHEET": (
-        "",
+        env("DJ_SCHEDULE_SYNC_SHEET_DEFAULT", default=""),
         "Worksheet (tab) name to read the schedule from. Leave empty for the first tab.",
         "optional_short_text",
     ),
     "DJ_SCHEDULE_SYNC_SHIFT_DAYS": (
-        0,
+        env.int("DJ_SCHEDULE_SYNC_SHIFT_DAYS_DEFAULT", default=0),
         mark_safe(
             "<strong>TESTING ONLY</strong>: shift all synced schedule times by this many days (can be negative)."
             " Lets you rehearse with the real line-up before the event. <strong>Set to 0 during the event!</strong>"
