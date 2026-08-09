@@ -10,6 +10,7 @@ actually changed; any fetch or parse failure leaves the existing schedule
 untouched.
 """
 
+import datetime
 import io
 import logging
 import re
@@ -42,7 +43,7 @@ def export_url(url):
     return url
 
 
-def fetch_and_parse(url, sheet_name=None):
+def fetch_and_parse(url, sheet_name=None, shift_days=0):
     """Download the spreadsheet and return sorted, timezone-aware slot tuples."""
     import openpyxl  # deferred: keeps web workers from paying the import when they never sync
 
@@ -53,8 +54,9 @@ def fetch_and_parse(url, sheet_name=None):
     dates, times, grid = extract_grid(worksheet)
 
     tz = schedule_timezone()  # sheet times are BRC local, regardless of the server's TIMEZONE
+    shift = datetime.timedelta(days=shift_days)
     slots = [
-        (timezone.make_aware(start, tz), timezone.make_aware(end, tz), dj, notes)
+        (timezone.make_aware(start, tz) + shift, timezone.make_aware(end, tz) + shift, dj, notes)
         for start, end, dj, notes in slots_from_grid(dates, times, grid)
     ]
     slots.sort()
@@ -80,7 +82,11 @@ def sync():
         return
 
     try:
-        slots = fetch_and_parse(url, (config.DJ_SCHEDULE_SYNC_SHEET or "").strip() or None)
+        slots = fetch_and_parse(
+            url,
+            (config.DJ_SCHEDULE_SYNC_SHEET or "").strip() or None,
+            shift_days=config.DJ_SCHEDULE_SYNC_SHIFT_DAYS,
+        )
     except Exception:
         logger.exception("DJ schedule sync failed; keeping the existing schedule")
         return

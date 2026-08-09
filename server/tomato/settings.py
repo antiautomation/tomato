@@ -544,6 +544,14 @@ CONSTANCE_CONFIG = {
         "Worksheet (tab) name to read the schedule from. Leave empty for the first tab.",
         "optional_short_text",
     ),
+    "DJ_SCHEDULE_SYNC_SHIFT_DAYS": (
+        0,
+        mark_safe(
+            "<strong>TESTING ONLY</strong>: shift all synced schedule times by this many days (can be negative)."
+            " Lets you rehearse with the real line-up before the event. <strong>Set to 0 during the event!</strong>"
+        ),
+        int,
+    ),
 }
 
 CONSTANCE_CONFIG_FIELDSETS = OrderedDict((
@@ -586,7 +594,12 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict((
     ),
     (
         "Dashboard",
-        ("DASHBOARD_SLOT_START_TIME", "DJ_SCHEDULE_SYNC_URL", "DJ_SCHEDULE_SYNC_SHEET"),
+        (
+            "DASHBOARD_SLOT_START_TIME",
+            "DJ_SCHEDULE_SYNC_URL",
+            "DJ_SCHEDULE_SYNC_SHEET",
+            "DJ_SCHEDULE_SYNC_SHIFT_DAYS",
+        ),
     ),
 ))
 # Dashboard settings are server-only too: clients have no use for them
