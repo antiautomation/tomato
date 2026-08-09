@@ -16,6 +16,7 @@ scratch/
 # server
 __pycache__/
 /server/.env
+/server/backups/
 /server/compose.override.yml
 /server/local-ca/
 /server/serve/
