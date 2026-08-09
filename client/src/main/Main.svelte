@@ -7,6 +7,7 @@
   import Header from "./Header.svelte"
   import Alerts from "./Alerts.svelte"
   import Clock from "./Clock.svelte"
+  import OnAir from "./OnAir.svelte"
 
   let showSettingsModal = false
   let showSyncModal = false
@@ -22,6 +23,7 @@
 
 <div class="max-w-screen flex h-screen max-h-screen w-screen flex-col" class:tomato-flash-bg={overdue}>
   <Header bind:showSyncModal bind:showSettingsModal />
+  <OnAir />
   <Clock {isWide} />
   <div
     class="mx-auto grid w-full flex-1 grid-cols-[2fr,1fr] grid-rows-[max-content,auto] gap-x-5 bg-base-100 px-2 pt-2"

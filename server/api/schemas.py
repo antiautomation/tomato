@@ -20,6 +20,7 @@ class OutgoingUserMessageTypes(enum.StrEnum):
     DATA = "data"
     LOGOUT = "logout"
     NOTIFY = "notify"
+    ONAIR = "onair"
     PING = "ping"
     PLAY = "play"
     RELOAD_PLAYLIST = "reload-playlist"

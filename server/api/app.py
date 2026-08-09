@@ -19,6 +19,10 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 django.setup()
 
+from asgiref.sync import sync_to_async
+
+from tomato.slot_stats import current_slot_summary
+
 from .base import SERVER_STATUS
 from .connections import admins, users
 from .schemas import OutgoingAdminMessageTypes, OutgoingUserMessageTypes, greeting_schema
@@ -75,6 +79,13 @@ async def send_heartbeats():
         await asyncio.sleep(HEARTBEAT_INTERVAL)
         await users.broadcast(OutgoingUserMessageTypes.PING)
         await admins.broadcast(OutgoingAdminMessageTypes.PING)
+        # Piggyback the on-air summary on the heartbeat cadence, guarded so a db
+        # hiccup can't take the heartbeat loop down with it
+        try:
+            summary = await sync_to_async(current_slot_summary)()
+            await users.broadcast(OutgoingUserMessageTypes.ONAIR, summary)
+        except Exception:
+            logger.exception("Recoverable error broadcasting on-air summary")
 
 
 async def startup():
