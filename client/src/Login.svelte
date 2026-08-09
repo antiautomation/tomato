@@ -53,7 +53,7 @@
 <SyncModal title="Connecting" isFromLogin={true} show={showSyncModal} />
 
 <!-- Fixed fullscreen toggle for login only (z-index of modal is 9999) -->
-<div class="fixed right-2 top-2 z-[10000]">
+<div class="fixed top-2 right-2 z-[10000]">
   <div class="tooltip tooltip-left tooltip-info flex" data-tip={`${$isFullscreen ? "Exit" : "Enter"} fullscreen mode`}>
     <button class="btn btn-circle btn-ghost" on:click={() => setFullscreen(!$isFullscreen)} tabindex="-1">
       <Icon icon={$isFullscreen ? fullscreenExit : fullscreenIcon} class="h-8 w-8" />
@@ -73,7 +73,7 @@
     </div>
     <Icon icon={tomatoIcon} class="h-20 w-20" shape-rendering="crispEdges" viewBox="0 -.5 16 16" />
   </div>
-  <div class="card relative w-full bg-base-300">
+  <div class="card bg-base-300 relative w-full">
     <form class="card-body" on:submit|preventDefault={submit}>
       <!-- For demo mode
         <div class="form-control items-end">
@@ -98,12 +98,12 @@
                 class="tooltip tooltip-bottom tooltip-warning"
                 data-tip="You appear to be disconnected from the Internet. Your server may be unavailable."
               >
-                <Icon icon={lanDisconnect} class="h-5 w-5 text-warning" />
+                <Icon icon={lanDisconnect} class="text-warning h-5 w-5" />
               </div>
             {/if}
           </span>
           {#if error.type === "host"}
-            <span class="label-text-alt font-bold text-error">{error.message}</span>
+            <span class="label-text-alt text-error font-bold">{error.message}</span>
           {/if}
         </div>
         <input
@@ -111,7 +111,7 @@
           on:input={clearError}
           class:input-error={error.type == "host"}
           bind:value={$hostUrl}
-          class="input input-bordered"
+          class="input"
           placeholder="tomato.example.org"
           type="text"
         />
@@ -126,13 +126,13 @@
             on:input={clearError}
             bind:value={$username}
             class:input-error={error.type == "userpass"}
-            class="input input-bordered"
+            class="input"
             type="text"
             placeholder="Enter username..."
           />
           {#if error.type === "userpass"}
             <div class="label">
-              <span class="label-text-alt font-bold text-error">{error.message}</span>
+              <span class="label-text-alt text-error font-bold">{error.message}</span>
             </div>
           {/if}
         </div>
@@ -146,7 +146,7 @@
               bind:value={password}
               on:input={clearError}
               class:input-error={error.type == "userpass"}
-              class="input input-bordered"
+              class="input"
               placeholder="Enter password..."
               type="text"
               autocapitalize="none"
@@ -160,7 +160,7 @@
               on:input={clearError}
               class:input-error={error.type == "userpass"}
               class:tracking-wider={(!showPassword || demoMode) && password.length > 0}
-              class="input input-bordered"
+              class="input"
               placeholder="Enter password..."
               type="password"
               autocapitalize="none"
@@ -176,7 +176,7 @@
           </div>
         </div>
       </div>
-      <div class="form-control mb-1 mt-6">
+      <div class="form-control mt-6 mb-1">
         <button class="btn btn-primary" type="submit" disabled={formDisabled}
           >{#if demoMode}Try Demo{:else}Login{/if}</button
         >
@@ -186,9 +186,9 @@
           >Tomato Radio Automation</a
         >,
         version:
-        <span class="select-text font-mono tracking-tighter">{TOMATO_VERSION}</span>
+        <span class="font-mono tracking-tighter select-text">{TOMATO_VERSION}</span>
         / protocol:
-        <span class="select-text font-mono tracking-tighter">{protocolVersion}</span>
+        <span class="font-mono tracking-tighter select-text">{protocolVersion}</span>
         <br />
         Copyright &copy; 2019-{dayjs().year()}
         <a class="link-hover link link-secondary" href="https://jew.pizza/" tabindex="-1">David Cooper</a>

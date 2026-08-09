@@ -28,7 +28,7 @@
 
 <!-- col-span-2 until we have a single play rotator player -->
 <div
-  class="flex h-0 min-h-full flex-col rounded-lg border-base-content bg-base-200 p-1.5 pt-2"
+  class="border-base-content bg-base-200 flex h-0 min-h-full flex-col rounded-lg p-1.5 pt-2"
   class:col-span-2={!$singlePlayRotators.enabled}
 >
   {#if $singlePlayRotators.enabled}
@@ -131,7 +131,7 @@
                   <div class="flex w-0 flex-1 flex-col">
                     <div class="font-sm truncate">
                       <span
-                        class="badge select-text border-secondary-content font-medium"
+                        class="badge border-secondary-content font-medium select-text"
                         style:background-color={asset.color.value}
                         style:color={asset.color.content}
                       >
@@ -146,7 +146,7 @@
                         <span class="badge badge-warning border-secondary-content font-medium">Swapped</span>
                       {/if}
                       {#if asset.hasEndDateMultiplier}
-                        <span class="badge badge-success border-secondary-content font-medium italic tracking-tight">
+                        <span class="badge badge-success border-secondary-content font-medium tracking-tight italic">
                           Ends in 24 hours!
                         </span>
                       {/if}
@@ -185,7 +185,7 @@
                           (isFirstItem && !asset.afterActive && item.startedPlaying)
                         )}
                         <button
-                          class="btn btn-info btn-xs gap-0.5 pl-0.5 pr-1.5"
+                          class="btn btn-info btn-xs gap-0.5 pr-1.5 pl-0.5"
                           disabled={!canRegenerateOrSwap}
                           on:click={() => regenerateStopsetAsset(index, subindex)}
                           tabindex="-1"
@@ -197,7 +197,7 @@
                         <div class="flex gap-1">
                           <button
                             disabled={!canRegenerateOrSwap}
-                            class="btn btn-warning btn-xs gap-0.5 pl-0.5 pr-1.5"
+                            class="btn btn-warning btn-xs gap-0.5 pr-1.5 pl-0.5"
                             tabindex="-1"
                             on:click={() => showSwapUI(index, subindex)}
                             ><Icon icon={reloadAlertIcon} class="h-4 w-4" />Swap</button
@@ -212,7 +212,7 @@
                             <button
                               class="btn btn-xs {asset.queueForSkip
                                 ? 'btn-neutral'
-                                : 'btn-error'} gap-0.5 pl-0.5 pr-1.5"
+                                : 'btn-error'} gap-0.5 pr-1.5 pl-0.5"
                               disabled={item.startedPlaying && !asset.active && !asset.afterActive}
                               tabindex="-1"
                               on:click={() => {
@@ -238,9 +238,9 @@
             {/if}
           {/each}
           {#if item.items.length === 0 || (!$config.WARN_ON_EMPTY_ROTATORS && item.items.every((asset) => !asset.playable))}
-            <div class="border-l-4 border-warning pl-2">
+            <div class="border-warning border-l-4 pl-2">
               <div
-                class="flex min-h-[4.75rem] items-center gap-3 overflow-hidden bg-warning px-3 py-1 text-warning-content"
+                class="bg-warning text-warning-content flex min-h-[4.75rem] items-center gap-3 overflow-hidden px-3 py-1"
               >
                 <!-- in the place of the radial -->
                 {#if $userConfig.uiMode >= 1}
@@ -261,7 +261,7 @@
         {:else if item.type === "wait"}
           <div class="border-l-4 pl-2" class:border-base-content={!isFirstItem} class:border-success={isFirstItem}>
             <div
-              class="flex min-h-[4.75rem] items-center gap-3 overflow-hidden px-3 py-1 text-neutral-content"
+              class="text-neutral-content flex min-h-[4.75rem] items-center gap-3 overflow-hidden px-3 py-1"
               style:background-image={`linear-gradient(to right, color-mix(in oklab, oklch(var(--n)) 90%, black) 0%, color-mix(in oklab, oklch(var(--n)) 90%, black) ${item.percentDone}%, oklch(var(--n)) ${item.percentDone}%, oklch(var(--n)) 100%)`}
             >
               {#if $userConfig.uiMode >= 2}
@@ -315,8 +315,8 @@
                 {#if item.overtime}
                   <div
                     class:animate-pulse={item.overdue}
-                    class="font-mono font-bold text-error"
-                    style="--pulse-color: var(--er)"
+                    class="text-error font-mono font-bold"
+                    style="--pulse-color: var(--color-error)"
                   >
                     {prettyDuration(item.overtimeElapsed)} overdue
                   </div>
