@@ -26,7 +26,7 @@ and hard to screw up playout software written for the specific use case of
 
 The backend server is written in [Python](https://www.python.org/)'s
 [Django web framework](https://www.djangoproject.com/), heavily leveraging its
-[automatic admin interface](https://docs.djangoproject.com/en/4.1/ref/contrib/admin/).
+[automatic admin interface](https://docs.djangoproject.com/en/5.2/ref/contrib/admin/).
 
 The desktop app is a native, cross-platform [Svelte](https://svelte.dev/) +
 [Electron](https://www.electronjs.org/) app. It communicates with the backend
@@ -49,7 +49,7 @@ or run the client's code locally
 
 ### Documentation
 
-To run the documentation locally, install [Python 3.9](https://www.python.org/)
+To run the documentation locally, install [Python 3.12](https://www.python.org/)
 or higher. Then in your terminal,
 
 ```bash
