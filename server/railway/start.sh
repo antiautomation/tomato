@@ -11,6 +11,10 @@ touch /.env
 
 export PORT="${PORT:-8080}"
 
+# No log-viewer ("logs") service in the single-service deployment; use Railway's
+# own log dashboard instead
+export SERVER_LOGS_VIEWER="${SERVER_LOGS_VIEWER:-0}"
+
 echo 'Waiting for database...'
 i=0
 until ./manage.py shell -v 0 -c 'from django.db import connection; connection.ensure_connection()' 2>/dev/null; do

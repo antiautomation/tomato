@@ -34,6 +34,11 @@ except zoneinfo.ZoneInfoNotFoundError:
 
 DEBUG_LOGS_PORT = env.int("DEBUG_LOGS_PORT", default=8002)
 
+# The compose stack ships a log viewer (the "logs" service) proxied by nginx.
+# Deployments without it (eg Railway single-service) set this to false to hide the
+# admin link and disable the redirect view.
+SERVER_LOGS_VIEWER = env.bool("SERVER_LOGS_VIEWER", default=True)
+
 EMAIL_ENABLED = env.bool("EMAIL_ENABLED", default=False)
 EMAIL_EXCEPTIONS_ENABLED = env.bool("EMAIL_EXCEPTIONS_ENABLED", default=False)
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 6  # 6 hours

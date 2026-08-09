@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.http import HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
 from django.http.request import split_domain_port
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -11,6 +11,8 @@ from .models import serialize_for_api_sync
 
 
 def server_logs(request):
+    if not settings.SERVER_LOGS_VIEWER:
+        raise Http404("The server logs viewer is not available in this deployment.")
     if request.user.is_superuser:
         if settings.DEBUG and not request.is_secure():
             domain, _ = split_domain_port(request.get_host())

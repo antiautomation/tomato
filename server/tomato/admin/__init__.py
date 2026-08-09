@@ -87,7 +87,7 @@ class TomatoAdminSite(admin.AdminSite):
         if has_dashboard_access(request.user):
             app_list_extra.append({"url": "dashboard", "title": "Mobile dashboard", "external": True})
 
-        if request.user.is_superuser:
+        if request.user.is_superuser and settings.SERVER_LOGS_VIEWER:
             app_list_extra.append({"url": "server_logs", "title": "Server logs", "external": True})
 
         admin_view_names = {view["url"] for view in app_list_extra if not view["external"]}
