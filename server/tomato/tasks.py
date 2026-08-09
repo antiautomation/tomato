@@ -23,7 +23,6 @@ from .utils import (
     unblock_and_flush_blocked_pending_notify_api_messages,
 )
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -41,8 +40,7 @@ def process_asset(asset, *, empty_name=False, user=None, from_bulk=False, from_c
         asset.delete()
 
     try:
-        if not from_bulk:
-            block_pending_notify_api_messages()
+        block_pending_notify_api_messages()
 
         asset.refresh_from_db()
         logger.info(f"Processing {asset.name}")
@@ -112,28 +110,23 @@ def process_asset(asset, *, empty_name=False, user=None, from_bulk=False, from_c
             error("could not be processed")
         raise
     finally:
-        if not from_bulk:
-            unblock_and_flush_blocked_pending_notify_api_messages()
+        unblock_and_flush_blocked_pending_notify_api_messages()
 
 
 @djhuey.db_task()
 def bulk_process_assets(assets, *, user=None, from_command_line_import=False):
-    try:
-        block_pending_notify_api_messages()
+    # Enqueue one task per asset so batches spread across all huey workers. (The previous
+    # call_local() loop ran the whole batch serially on one worker, and -- since call_local
+    # bypasses the queue, leaving task=None -- a single transient failure deleted the asset
+    # instead of retrying.)
+    for asset in assets:
+        process_asset(
+            asset, empty_name=True, user=user, from_bulk=True, from_command_line_import=from_command_line_import
+        )
 
-        for n, asset in enumerate(assets):
-            logger.info(f"Bulk processing {n}/{len(assets)} assets...")
-            try:
-                process_asset.call_local(
-                    asset, empty_name=True, user=user, from_bulk=True, from_command_line_import=from_command_line_import
-                )
-            except Exception:
-                pass
-
-        if user is not None:
-            user_messages_api.success(user, f"Finished processing {len(assets)} audio assets.")
-    finally:
-        unblock_and_flush_blocked_pending_notify_api_messages()
+    logger.info(f"Enqueued {len(assets)} assets for processing")
+    if user is not None:
+        user_messages_api.success(user, f"Processing {len(assets)} uploaded audio assets in the background...")
 
 
 @djhuey.db_periodic_task(once_at_startup(crontab(hour="*/6", minute="5")))
