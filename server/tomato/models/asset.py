@@ -56,8 +56,9 @@ class AssetBase(TomatoModelBase):
     file = AudioFileField("audio file", upload_to=asset_upload_to)
     # Original filename WITHOUT a suffix (stem only)
     original_filename = models.CharField(max_length=FILE_MAX_LENGTH)
-    pre_process_md5sum = models.BinaryField(max_length=16, null=True, default=None)
-    md5sum = models.BinaryField(max_length=16, null=True, default=None)
+    # Indexed: the duplicate check in full_clean() filters on these
+    pre_process_md5sum = models.BinaryField(max_length=16, null=True, default=None, db_index=True)
+    md5sum = models.BinaryField(max_length=16, null=True, default=None, db_index=True)
     filesize = models.BigIntegerField(default=-1)
     status = models.SmallIntegerField(
         choices=Status.choices, default=Status.PENDING, help_text="All assets will be processed after uploading."
