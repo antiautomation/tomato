@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # Railway single-service entrypoint: runs gunicorn (Django app), uvicorn (websocket
 # api), huey (task workers), and nginx multiplexing them all on $PORT. Requires
 # DATABASE_URL, REDIS_URL, and SECRET_KEY in the environment; DOMAIN_NAME should be
@@ -28,6 +28,15 @@ if [ "$(./manage.py shell -v 0 -c 'from tomato.models import User; print("" if U
     echo 'Creating initial superuser "tomato"...'
     DJANGO_SUPERUSER_PASSWORD="${TOMATO_ADMIN_PASSWORD:-tomato}" \
         ./manage.py createsuperuser --noinput --username tomato
+fi
+
+# Optionally seed the library with the official sample data (test environments)
+if [ "$TOMATO_PREFILL_SAMPLE_DATA" = "1" ]; then
+    if [ "$(./manage.py shell -v 0 -c 'from tomato.models import Asset; print("" if Asset.objects.exists() else "1")')" = 1 ]; then
+        echo 'No assets found -- prefilling sample data in the background...'
+        (./manage.py prefill_sample_data --created-by tomato --noinput \
+            || echo 'Sample data prefill failed; will retry on next restart') &
+    fi
 fi
 
 envsubst '${PORT}' < railway/nginx.conf.template > /etc/nginx/conf.d/default.conf
