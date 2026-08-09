@@ -9,6 +9,13 @@ os.environ.setdefault("SECRET_KEY", "test-only-secret-key")
 from .settings import *  # noqa: E402, F401, F403
 
 
+# The dev container mounts a DEBUG=1 .env; tests must not pick up debug-toolbar
+# (pytest-django forces DEBUG=False, leaving the toolbar half-configured)
+DEBUG = False
+INSTALLED_APPS = [app for app in INSTALLED_APPS if app != "debug_toolbar"]  # noqa: F405
+MIDDLEWARE = [mw for mw in MIDDLEWARE if "debug_toolbar" not in mw]  # noqa: F405
+
+
 # apps.py mkdirs under MEDIA_ROOT at startup; /serve isn't writable outside the container
 MEDIA_ROOT = tempfile.mkdtemp(prefix="tomato-test-media-")
 STATIC_ROOT = tempfile.mkdtemp(prefix="tomato-test-static-")
