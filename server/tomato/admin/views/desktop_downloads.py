@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import re
 import shutil
 import tempfile
@@ -28,16 +29,26 @@ def _zip_path(platform):
     return Path(settings.DESKTOP_DOWNLOADS_DIR) / f"tomato-client-{platform}.zip"
 
 
+def _remote_url(platform):
+    """Fetch URL for a platform's zip: DESKTOP_DOWNLOADS_URL_<PLATFORM> (e.g. a presigned
+    object-storage URL) wins over DESKTOP_DOWNLOADS_BASE_URL/<filename>."""
+    per_platform = os.environ.get(f"DESKTOP_DOWNLOADS_URL_{platform.upper()}")
+    if per_platform:
+        return per_platform
+    if settings.DESKTOP_DOWNLOADS_BASE_URL:
+        return f"{settings.DESKTOP_DOWNLOADS_BASE_URL.rstrip('/')}/{_zip_path(platform).name}"
+    return None
+
+
 def _ensure_local(platform):
-    """Return the local zip path, fetching it from DESKTOP_DOWNLOADS_BASE_URL (e.g. a
-    bucket the prebuilt zips were uploaded to) into the local cache the first time."""
+    """Return the local zip path, fetching it from remote storage (e.g. a bucket the
+    prebuilt zips were uploaded to) into the local cache the first time."""
     path = _zip_path(platform)
     if path.exists():
         return path
-    if not settings.DESKTOP_DOWNLOADS_BASE_URL:
+    url = _remote_url(platform)
+    if not url:
         return None
-
-    url = f"{settings.DESKTOP_DOWNLOADS_BASE_URL.rstrip('/')}/{path.name}"
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     try:
@@ -69,10 +80,9 @@ class AdminDesktopDownloadsView(AdminViewMixin, TemplateView):
     title = "Download Desktop App"
 
     def get_context_data(self, **kwargs):
-        remote = bool(settings.DESKTOP_DOWNLOADS_BASE_URL)
         return {
             "platforms": [
-                {"key": key, "label": label, "available": _zip_path(key).exists() or remote}
+                {"key": key, "label": label, "available": _zip_path(key).exists() or bool(_remote_url(key))}
                 for key, label in PLATFORMS.items()
             ],
             "server_host": self.request.get_host(),
