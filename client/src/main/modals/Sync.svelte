@@ -2,7 +2,7 @@
   import Icon from "../../components/Icon.svelte"
   import Modal from "../../components/Modal.svelte"
 
-  import { db, syncProgress as progress } from "../../stores/db"
+  import { db, syncProgress } from "../../stores/db"
   import { conn, logout, hasInternet } from "../../stores/connection"
   import { prettyDatetime } from "../../utils"
 
@@ -19,7 +19,7 @@
   <svelte:fragment slot="icon">
     {#if !$conn.connected}
       <Icon icon={lanDisconnect} class="h-8 w-8 md:h-12 md:w-12" />
-    {:else if $progress.syncing}
+    {:else if $syncProgress.syncing}
       <Icon icon={autorenew} class="h-8 w-8 animate-[spin_2s_linear_infinite] md:h-12 md:w-12" />
     {:else}
       <Icon icon={lanConnect} class="h-8 w-8 md:h-12 md:w-12" />
@@ -27,13 +27,13 @@
   </svelte:fragment>
   <svelte:fragment slot="title">{title}</svelte:fragment>
   <svelte:fragment slot="content">
-    {#if $progress.syncing}
+    {#if $syncProgress.syncing}
       <span>
-        {isFromLogin ? "Downloading" : "Synchronizing"} file <span class="font-mono">{$progress.current}</span>
-        of <span class="font-mono">{$progress.total}</span>
+        {isFromLogin ? "Downloading" : "Synchronizing"} file <span class="font-mono">{$syncProgress.current}</span>
+        of <span class="font-mono">{$syncProgress.total}</span>
       </span>
-      <progress class="progress progress-primary w-full" value={$progress.percent} max="100" />
-      <span class="max-w-md truncate font-mono text-sm italic">{$progress.item}</span>
+      <progress class="progress progress-primary w-full" value={$syncProgress.percent} max="100"></progress>
+      <span class="max-w-md truncate font-mono text-sm italic">{$syncProgress.item}</span>
     {:else if $conn.connected}
       {#if $conn.ready}
         <h2 class="text-xl italic text-success">
