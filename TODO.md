@@ -118,7 +118,12 @@ Changes for 2024 based on real world usage in 2023 and feedback
 - [x] Bulk uploads of 50+ files breaks. Look into this. (Seems to do with using the database as a cache for uploads,
       could use redis but make sure to stop using sqlite3 for huey as well, then. Probably want to keep DB for config,
       however. May as well switch from `pg_notify` in that case as well.)
-- [ ] Allow already uploaded/archived assets to be converted into asset alternatives
-- [ ] Form asset submission
-- [ ] Client user disconnected for long periods of time, and required client to be restarted to connect.
+- [x] Allow already uploaded/archived assets to be converted into asset alternatives
+  - [x] Admin action "Convert selected audio assets into alternates of target asset" (move semantics: the
+        source asset and its own alternates fold into the target, originals are removed)
+- [x] Form asset submission
+  - [x] Public tokenized link (`/submit/<token>/`, set `ASSET_SUBMISSION_TOKEN` in config to enable);
+        submissions land disabled until an admin reviews and enables them, superusers get notified
+- [x] Client user disconnected for long periods of time, and required client to be restarted to connect.
       Check websocket.
+  - [x] Fixed: reconnect instead of close on auth timeout, plus an application-level heartbeat watchdog

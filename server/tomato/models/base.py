@@ -34,8 +34,12 @@ def greater_than_zero(value):
 class AudioFieldFile(FieldFile):
     @property
     def real_path(self):
-        # Hack to work with django-file-form as well
-        return Path(self.file.file.path if isinstance(self.file, UploadedTusFile) else super().path)
+        # Hack to work with django-file-form and plain multipart uploads as well
+        if isinstance(self.file, UploadedTusFile):
+            return Path(self.file.file.path)
+        if hasattr(self.file, "temporary_file_path"):  # TemporaryUploadedFile (public submission form)
+            return Path(self.file.temporary_file_path())
+        return Path(super().path)
 
 
 class AudioFileField(models.FileField):
@@ -178,7 +182,10 @@ class TomatoModelBase(DBNotifyBase, models.Model):
     objects = TomatoModelBaseQueryset.as_manager()
 
     created_at = models.DateTimeField("created at", default=timezone.localtime, db_index=True)
-    created_by = models.ForeignKey("tomato.User", verbose_name="created by", on_delete=models.SET_NULL, null=True)
+    # blank=True: public asset submissions are created with no user
+    created_by = models.ForeignKey(
+        "tomato.User", verbose_name="created by", on_delete=models.SET_NULL, null=True, blank=True
+    )
     name = models.CharField("name", max_length=NAME_MAX_LENGTH, unique=True)
 
     SERIALIZE_FIELDS_TO_IGNORE = {"created_by"}

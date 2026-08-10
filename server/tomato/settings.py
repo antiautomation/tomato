@@ -403,6 +403,15 @@ del _style_full_width
 
 CONSTANCE_CONFIG = {
     "STATION_NAME": ("Tomato Radio Automation", "The name of your station.", "short_text"),
+    "ASSET_SUBMISSION_TOKEN": (
+        "",
+        mark_safe(
+            "Secret token that enables the public asset submission form at <code>/submit/&lt;token&gt;/</code>."
+            " Anyone with the link can submit audio, which lands <strong>disabled</strong> until an administrator"
+            " reviews and enables it. Leave blank to turn the form off."
+        ),
+        "short_text",
+    ),
     "BROADCAST_COMPRESSION": (
         False,
         mark_safe(
@@ -592,6 +601,7 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict((
             "TRIM_SILENCE",
             "REJECT_SILENCE_LENGTH",
             "RELOAD_PLAYLIST_AFTER_DATA_CHANGES",
+            "ASSET_SUBMISSION_TOKEN",
         ),
     ),
     (

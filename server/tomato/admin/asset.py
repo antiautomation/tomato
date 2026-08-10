@@ -9,6 +9,7 @@ from django.contrib import admin, messages
 from django.contrib.admin.helpers import ActionForm
 from django.contrib.admin.widgets import FilteredSelectMultiple, RelatedFieldWidgetWrapper
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
@@ -32,6 +33,12 @@ DOWNLOAD_FOLDER_NAME_PREFIX = "tomato-assets"
 
 class AssetActionForm(ActionForm):
     rotator = forms.ModelChoiceField(Rotator.objects.all(), required=False, label=" ", empty_label="--- Rotator ---")
+    alternates_target = forms.ModelChoiceField(
+        Asset.objects.filter(archived=False),
+        required=False,
+        label=" ",
+        empty_label="--- Target asset (convert to alternates) ---",
+    )
 
 
 class AssetUploadForm(FileFormMixin, forms.Form):
@@ -218,6 +225,7 @@ class AssetAdmin(AiringMixin, AssetAdminBase):
         "disable",
         "add_rotator",
         "remove_rotator",
+        "convert_to_alternates",
         "download_audio",
         "archive",
         "unarchive",
@@ -356,6 +364,63 @@ class AssetAdmin(AiringMixin, AssetAdminBase):
         num = queryset.update(archived=False)
         if num:
             self.message_user(request, f"Unarchived {num} audio assets(s).", messages.SUCCESS)
+
+    @admin.action(
+        description="Convert selected audio assets into alternates of target asset",
+        permissions=("add", "change", "delete"),
+    )
+    def convert_to_alternates(self, request, queryset):
+        target_id = request.POST.get("alternates_target")
+        if not target_id:
+            self.message_user(
+                request, "You must select a target asset to convert audio assets into alternates of.", messages.WARNING
+            )
+            return
+        target = get_object_or_404(Asset, id=target_id, archived=False)
+        sources = list(queryset.exclude(id=target.id))
+        if not sources:
+            self.message_user(
+                request, "Select at least one audio asset other than the target itself.", messages.WARNING
+            )
+            return
+
+        skipped = [asset for asset in sources if asset.status != Asset.Status.READY]
+        converted = 0
+        with transaction.atomic():
+            for asset in sources:
+                if asset.status != Asset.Status.READY:
+                    continue
+                # The source's own audio, then its alternates, appended to the target in order.
+                # New rows reuse the already-processed files, so no re-processing (and no
+                # duplicate check -- these files are already in the library by design).
+                for source in (asset, *asset.alternates.order_by("id")):
+                    AssetAlternate(
+                        asset=target,
+                        file=source.file.name,
+                        original_filename=source.original_filename,
+                        pre_process_md5sum=source.pre_process_md5sum,
+                        md5sum=source.md5sum,
+                        filesize=source.filesize,
+                        duration=source.duration,
+                        status=AssetAlternate.Status.READY,
+                        comment=source.comment,
+                        created_by=request.user,
+                    ).save(dont_overwrite_original_filename=True)
+                asset.delete()  # Cascades away the source's now-copied alternate rows
+                converted += 1
+
+        if converted:
+            self.message_user(
+                request,
+                f"Converted {converted} audio asset(s) into alternates of {target.name}.",
+                messages.SUCCESS,
+            )
+        if skipped:
+            self.message_user(
+                request,
+                f"Skipped {len(skipped)} audio asset(s) still pending processing. Try them again later.",
+                messages.WARNING,
+            )
 
     @admin.action(description="Add selected audio assets to rotator", permissions=("add", "change", "delete"))
     def add_rotator(self, request, queryset):

@@ -12,11 +12,12 @@ from tomato.dashboard import (
     dashboard_service_worker,
     dashboard_slots,
 )
-from tomato.views import debug_json, dismiss_message, server_logs
+from tomato.views import asset_submission, debug_json, dismiss_message, server_logs
 
 
 urlpatterns = [
     path("dismiss_message", dismiss_message, name="dismiss_message"),
+    path("submit/<str:token>/", asset_submission, name="asset_submission"),
     path("upload/", include("django_file_form.urls")),
     re_path("^server_logs/", server_logs, name="server_logs"),
     path("dashboard/", dashboard, name="dashboard"),
