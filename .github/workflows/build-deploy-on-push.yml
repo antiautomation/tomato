@@ -3,7 +3,7 @@ name: Build & deploy server container (test)
 on:
   push:
     branches:
-      - '*'
+      - '**'
     paths:
       - .github/actions/docker-build-push/action.yml
       - .github/actions/version/action.yml
