@@ -62,6 +62,8 @@ jobs:
           python-version: "3.13"
       - name: Install poetry
         run: pip install poetry
+      - name: Install audio tools (used by asset processing tests)
+        run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends ffmpeg sox libsox-fmt-mp3
       - name: Install dependencies
         working-directory: server
         run: poetry install --with dev
