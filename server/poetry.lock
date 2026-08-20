@@ -195,22 +195,6 @@ files = [
 django = ">=4.2"
 
 [[package]]
-name = "django-autoslug"
-version = "1.9.9"
-description = "An automated slug field for Django."
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "django-autoslug-1.9.9.tar.gz", hash = "sha256:79f88e9433c1c88d8d3f2bec60d65ca98bffaff6c072b78aa5fd99d0e84a13dd"},
-    {file = "django_autoslug-1.9.9-py2.py3-none-any.whl", hash = "sha256:81cb018944498f27f439d439687cf902212cafbdb8c74c8ca0307543a3d82907"},
-]
-
-[package.extras]
-cyrillic = ["pytils (>=0.2)"]
-translitcodec = ["translitcodec (>=0.3)"]
-
-[[package]]
 name = "django-constance"
 version = "4.3.4"
 description = "Django live settings with pluggable backends, including Redis."
@@ -354,27 +338,6 @@ Pillow = ">=6.2.0"
 
 [package.extras]
 test = ["testfixtures"]
-
-[[package]]
-name = "django-tinycontent"
-version = "0.9.0"
-description = "A Django app for managing re-usable blocks of tiny content."
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = []
-develop = false
-
-[package.dependencies]
-Django = ">=2.0"
-django-autoslug = ">=1.8.0"
-markdown = "*"
-
-[package.source]
-type = "git"
-url = "https://github.com/watchdogpolska/django-tinycontent"
-reference = "HEAD"
-resolved_reference = "bb852570c32563df22e9d83ff3c3991b02aa263a"
 
 [[package]]
 name = "django-user-messages"
@@ -780,22 +743,6 @@ parso = ">=0.8.4,<0.9.0"
 docs = ["Jinja2 (==2.11.3)", "MarkupSafe (==1.1.1)", "Pygments (==2.8.1)", "alabaster (==0.7.12)", "babel (==2.9.1)", "chardet (==4.0.0)", "commonmark (==0.8.1)", "docutils (==0.17.1)", "future (==0.18.2)", "idna (==2.10)", "imagesize (==1.2.0)", "mock (==1.0.1)", "packaging (==20.9)", "pyparsing (==2.4.7)", "pytz (==2021.1)", "readthedocs-sphinx-ext (==2.1.4)", "recommonmark (==0.5.0)", "requests (==2.25.1)", "six (==1.15.0)", "snowballstemmer (==2.1.0)", "sphinx (==1.8.5)", "sphinx-rtd-theme (==0.4.3)", "sphinxcontrib-serializinghtml (==1.1.4)", "sphinxcontrib-websupport (==1.2.4)", "urllib3 (==1.26.4)"]
 qa = ["flake8 (==5.0.4)", "mypy (==0.971)", "types-setuptools (==67.2.0.1)"]
 testing = ["Django", "attrs", "colorama", "docopt", "pytest (<9.0.0)"]
-
-[[package]]
-name = "markdown"
-version = "3.10"
-description = "Python implementation of John Gruber's Markdown."
-optional = false
-python-versions = ">=3.10"
-groups = ["main"]
-files = [
-    {file = "markdown-3.10-py3-none-any.whl", hash = "sha256:b5b99d6951e2e4948d939255596523444c0e677c669700b1d17aa4a8a464cb7c"},
-    {file = "markdown-3.10.tar.gz", hash = "sha256:37062d4f2aa4b2b6b32aefb80faa300f82cc790cb949a35b8caede34f2b68c0e"},
-]
-
-[package.extras]
-docs = ["mdx_gh_links (>=0.2)", "mkdocs (>=1.6)", "mkdocs-gen-files", "mkdocs-literate-nav", "mkdocs-nature (>=0.6)", "mkdocs-section-index", "mkdocstrings[python]"]
-testing = ["coverage", "pyyaml"]
 
 [[package]]
 name = "matplotlib-inline"
@@ -1819,4 +1766,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.13"
-content-hash = "cd0203455f38d5dc0266b7c95850b46b1a1a11f9cffc66169ee975409e01c0c4"
+content-hash = "7d24f97986c656a953f9727d9d88c632e6c1238a471451a6a13e1267748a79c4"
