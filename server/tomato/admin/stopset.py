@@ -1,5 +1,6 @@
 from django.contrib import admin
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Window
+from django.db.models.functions import RowNumber
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
@@ -16,6 +17,16 @@ class StopsetRotatorInline(admin.TabularInline):
     show_change_link = True
     verbose_name = "rotator entry in this stop set"
     verbose_name_plural = "rotator entries in this stop set"
+
+    def get_queryset(self, request):
+        # Annotate the position used by StopsetRotator.__str__, which otherwise runs a
+        # COUNT query per inline row
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("rotator", "stopset")
+            .annotate(position=Window(RowNumber(), partition_by="stopset", order_by="id"))
+        )
 
     def get_formset(self, request, obj, **kwargs):
         formset = super().get_formset(request, obj, **kwargs)
@@ -40,6 +51,7 @@ class StopsetAdmin(AiringMixin, NumAssetsMixin, TomatoModelAdminBase):
     list_display = ("name", "airing", "air_date", "weight", "rotators_display", "num_assets")
     list_filter = (AiringFilter, "enabled", ("created_by", NoNullRelatedOnlyFieldFilter), "rotators")
     list_prefetch_related = (Prefetch("rotators", queryset=Rotator.objects.order_by("stopsetrotator__id")),)
+    num_assets_annotation_relation = "rotators__assets"
     readonly_fields = ("num_assets", "rotators_display", "airing") + TomatoModelAdminBase.readonly_fields
 
     def get_fieldsets(self, request, obj=None):
