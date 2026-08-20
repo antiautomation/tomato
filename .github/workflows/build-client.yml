@@ -3,7 +3,7 @@ name: Build client
 on:
   push:
     branches:
-      - '*'
+      - '**'
     paths:
       - .github/actions/version/action.yml
       - .github/workflows/build-client.yml
