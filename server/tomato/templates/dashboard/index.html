@@ -1,0 +1,330 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#18181b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="{{ station }}" />
+    <link rel="manifest" href="/dashboard/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="{% static 'tomato/tomato.png' %}" />
+    <link rel="icon" href="{% static 'tomato/tomato.ico' %}" />
+    <title>{{ station }} dashboard</title>
+    <style>
+      /* Sized for a 375pt viewport (iPhone 12 mini): dense figures, 44pt tap targets */
+      :root {
+        --bg: #18181b;
+        --panel: #232327;
+        --panel-2: #2b2b31;
+        --line: #3a3a42;
+        --fg: #ececf1;
+        --dim: #9a9aa6;
+        --ok: #4ade80;
+        --warn: #fbbf24;
+        --bad: #f87171;
+        --accent: #60a5fa;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
+      body {
+        font: 13px/1.35 ui-sans-serif, -apple-system, system-ui, sans-serif;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+          env(safe-area-inset-left);
+        overscroll-behavior-y: contain;
+      }
+      .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+      header {
+        position: sticky; top: 0; z-index: 10;
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 12px calc(10px + env(safe-area-inset-top)) 12px;
+        padding-top: max(10px, env(safe-area-inset-top));
+        background: rgba(24, 24, 27, 0.92); backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line);
+      }
+      header img { width: 22px; height: 22px; }
+      header .title { font-weight: 700; font-size: 14px; flex: 1; min-width: 0;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      header .stamp { font-size: 10px; color: var(--dim); text-align: right; line-height: 1.2; }
+      main { padding: 10px 12px 40px 12px; display: flex; flex-direction: column; gap: 12px; }
+
+      .alerts { display: flex; flex-direction: column; gap: 6px; }
+      .alert {
+        border-radius: var(--radius); padding: 8px 10px; font-size: 12px;
+        border-left: 3px solid var(--bad); background: #331d1d; color: #fecaca;
+      }
+      .alert.warn { border-left-color: var(--warn); background: #332a15; color: #fde68a; }
+
+      .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .tile { background: var(--panel); border-radius: var(--radius); padding: 7px 8px; min-width: 0; }
+      .tile .k { font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .tile .v { font-size: 17px; font-weight: 700; }
+      .tile .sub { font-size: 10px; color: var(--dim); }
+      .v.ok { color: var(--ok); } .v.warn { color: var(--warn); } .v.bad { color: var(--bad); }
+
+      section { background: var(--panel); border-radius: var(--radius); overflow: hidden; }
+      section > h2 {
+        margin: 0; padding: 9px 10px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+        color: var(--dim); background: var(--panel-2); display: flex; justify-content: space-between;
+      }
+      .row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line); }
+      .row:first-of-type { border-top: none; }
+      .swatch { width: 8px; align-self: stretch; border-radius: 3px; flex: none; min-height: 30px; }
+      .row .body { flex: 1; min-width: 0; }
+      .row .name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .row .meta { font-size: 10px; color: var(--dim); }
+      .row.off .name, .row.off .meta { opacity: 0.45; }
+      .pill { display: inline-block; padding: 0 5px; border-radius: 999px; font-size: 9px;
+        border: 1px solid var(--line); color: var(--dim); margin-left: 4px; }
+      .pill.bad { color: var(--bad); border-color: var(--bad); }
+      .pill.off { color: var(--warn); border-color: var(--warn); }
+
+      .acts { display: flex; gap: 6px; flex: none; }
+      button {
+        font: inherit; font-size: 11px; font-weight: 600; color: var(--fg);
+        background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+        min-width: 44px; min-height: 34px; padding: 0 8px;
+      }
+      button:active { background: #3a3a42; }
+      button.danger { color: var(--bad); border-color: #5b2b2b; }
+      button[disabled] { opacity: 0.4; }
+
+      .log { padding: 6px 10px 8px 10px; }
+      .log .e { display: flex; gap: 6px; padding: 3px 0; border-top: 1px solid #2c2c33; font-size: 11px; }
+      .log .e:first-child { border-top: none; }
+      .log .t { color: var(--dim); flex: none; }
+      .log .d { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cat-internal_error .d { color: var(--bad); }
+      .cat-wait .d { color: var(--warn); }
+      .cat-auth .d { color: var(--accent); }
+
+      .empty { padding: 10px; color: var(--dim); font-size: 12px; }
+      #toast {
+        position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+        background: #2b2b31; border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 10px 12px; font-size: 12px; z-index: 50; transform: translateY(150%);
+        transition: transform 0.18s ease-out;
+      }
+      #toast.show { transform: none; }
+      #toast.bad { border-color: var(--bad); color: #fecaca; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="{% static 'tomato/tomato.png' %}" alt="" />
+      <div class="title">{{ station }}</div>
+      <div class="stamp"><div id="stamp" class="num">loading…</div><div id="ver" class="num"></div></div>
+    </header>
+
+    <main>
+      <div class="alerts" id="alerts"></div>
+      <div class="tiles" id="tiles"></div>
+
+      <section>
+        <h2><span>Rotators</span><span id="rot-count"></span></h2>
+        <div id="rotators"><div class="empty">Loading…</div></div>
+      </section>
+
+      <section>
+        <h2><span>Stop sets</span><span id="stop-count"></span></h2>
+        <div id="stopsets"><div class="empty">Loading…</div></div>
+      </section>
+
+      <section id="expiring-section" hidden>
+        <h2><span>Ending soon</span></h2>
+        <div id="expiring"></div>
+      </section>
+
+      <section>
+        <h2><span>Recent activity</span><span id="act-window"></span></h2>
+        <div class="log" id="log"><div class="empty">Loading…</div></div>
+      </section>
+    </main>
+
+    <div id="toast"></div>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const csrf = () => (document.cookie.match(/(^|;\s*)csrftoken=([^;]*)/) || [])[2] || ""
+      const fmtInt = (n) => (n ?? 0).toLocaleString()
+      const fmtDur = (s) => {
+        s = Math.max(0, Math.round(s || 0))
+        const h = Math.floor(s / 3600)
+        const m = Math.floor((s % 3600) / 60)
+        return h ? `${h}h${String(m).padStart(2, "0")}m` : `${m}m`
+      }
+      const fmtSize = (b) => {
+        if (!b) return "0B"
+        const u = ["B", "K", "M", "G", "T"]
+        const i = Math.min(u.length - 1, Math.floor(Math.log(b) / Math.log(1024)))
+        return `${(b / 1024 ** i).toFixed(i > 1 ? 1 : 0)}${u[i]}`
+      }
+      const clock = (iso) => (iso || "").slice(11, 16)
+
+      let toastTimer
+      const toast = (msg, bad) => {
+        const el = $("toast")
+        el.textContent = msg
+        el.classList.toggle("bad", !!bad)
+        el.classList.add("show")
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600)
+      }
+
+      const tile = (k, v, sub, cls) =>
+        `<div class="tile"><div class="k">${k}</div><div class="v num ${cls || ""}">${v}</div>` +
+        `<div class="sub num">${sub || "&nbsp;"}</div></div>`
+
+      const render = (d) => {
+        $("stamp").textContent = clock(d.generated_at)
+        $("ver").textContent = `v${d.version} p${d.protocol}`
+
+        const a = d.alerts
+        const alerts = []
+        if (a.no_eligible_assets) alerts.push(["Nothing is eligible to air right now.", false])
+        if (a.starved_rotators.length)
+          alerts.push([`Empty rotator: ${a.starved_rotators.join(", ")}`, false])
+        if (a.starved_stopsets.length)
+          alerts.push([`Empty stop set: ${a.starved_stopsets.join(", ")}`, false])
+        if (d.activity.errors) alerts.push([`${d.activity.errors} client error(s) in 24h`, true])
+        if (a.processing) alerts.push([`${a.processing} asset(s) still processing`, true])
+        $("alerts").innerHTML = alerts
+          .map(([m, warn]) => `<div class="alert ${warn ? "warn" : ""}">${m}</div>`)
+          .join("")
+
+        const act = d.activity
+        $("tiles").innerHTML = [
+          tile("Eligible", fmtInt(d.assets.eligible), `of ${fmtInt(d.assets.ready)} ready`,
+            d.assets.eligible ? "ok" : "bad"),
+          tile("Airtime", fmtDur(d.assets.duration), fmtSize(d.assets.filesize)),
+          tile("Processing", fmtInt(d.assets.processing), `${fmtInt(d.assets.archived)} archived`,
+            d.assets.processing ? "warn" : ""),
+          tile("Played 24h", fmtInt(act.played_assets), `${fmtInt(act.skipped_assets)} skipped`),
+          tile("Stop sets", fmtInt(act.played_stopsets), `${fmtInt(act.overdue)} overdue`,
+            act.overdue ? "warn" : ""),
+          tile("Errors 24h", fmtInt(act.errors), `${fmtInt(act.logins)} logins`, act.errors ? "bad" : "ok")
+        ].join("")
+
+        const canDel = d.can_delete || {}
+        const rowHtml = (kind, o) => {
+          const pills = []
+          if (!o.enabled) pills.push('<span class="pill off">suspended</span>')
+          if (o.starved) pills.push('<span class="pill bad">empty</span>')
+          if (o.single_play) pills.push('<span class="pill">single</span>')
+          if (o.evenly_cycle) pills.push('<span class="pill">cycle</span>')
+          const meta =
+            kind === "rotator"
+              ? `${o.eligible}/${o.assets} eligible · ${o.archived} arch · ${o.stopsets} stop set(s)`
+              : `${o.rotators} rotator(s) · ${o.eligible} eligible · weight ${o.weight}`
+          return (
+            `<div class="row ${o.enabled ? "" : "off"}">` +
+            `<div class="swatch" style="background:${o.color || "#4b5563"}"></div>` +
+            `<div class="body"><div class="name">${o.name}${pills.join("")}</div>` +
+            `<div class="meta num">${meta}</div></div>` +
+            `<div class="acts">` +
+            `<button data-kind="${kind}" data-id="${o.id}" data-action="${o.enabled ? "disable" : "enable"}">` +
+            `${o.enabled ? "Pause" : "Run"}</button>` +
+            (canDel[kind]
+              ? `<button class="danger" data-kind="${kind}" data-id="${o.id}" data-action="delete">Del</button>`
+              : "") +
+            `</div></div>`
+          )
+        }
+
+        $("rotators").innerHTML = d.rotators.length
+          ? d.rotators.map((r) => rowHtml("rotator", r)).join("")
+          : '<div class="empty">No rotators.</div>'
+        $("rot-count").textContent = `${d.rotators.filter((r) => r.enabled).length}/${d.rotators.length} on`
+        $("stopsets").innerHTML = d.stopsets.length
+          ? d.stopsets.map((s) => rowHtml("stopset", s)).join("")
+          : '<div class="empty">No stop sets.</div>'
+        $("stop-count").textContent = `${d.stopsets.filter((s) => s.enabled).length}/${d.stopsets.length} on`
+
+        $("expiring-section").hidden = !d.expiring.length
+        $("expiring").innerHTML = d.expiring
+          .map(
+            (e) =>
+              `<div class="row"><div class="body"><div class="name">${e.name}</div>` +
+              `<div class="meta num">ends ${e.end.replace("T", " ")}</div></div></div>`
+          )
+          .join("")
+
+        $("act-window").textContent = `${act.window_hours}h`
+        $("log").innerHTML = act.recent.length
+          ? act.recent
+              .map(
+                (e) =>
+                  `<div class="e cat-${e.category}"><span class="t num">${clock(e.at)}</span>` +
+                  `<span class="d">${e.description || e.type}</span></div>`
+              )
+              .join("")
+          : '<div class="empty">No activity yet.</div>'
+      }
+
+      let refreshTimer
+      const load = async () => {
+        try {
+          const res = await fetch("/dashboard/data.json", { headers: { "X-Requested-With": "fetch" } })
+          if (res.status === 403) {
+            document.body.innerHTML = '<main><div class="empty">Session expired. Log in again.</div></main>'
+            return
+          }
+          if (!res.ok) throw new Error(res.status)
+          render(await res.json())
+        } catch (e) {
+          console.error(e)
+          toast("Couldn't refresh — showing last known state.", true)
+        }
+      }
+
+      document.addEventListener("click", async (event) => {
+        const btn = event.target.closest("button[data-action]")
+        if (!btn) return
+        const { kind, id, action } = btn.dataset
+        const label = btn.closest(".row").querySelector(".name").textContent
+        if (action === "delete" && !confirm(`Delete ${kind} "${label}"? This cannot be undone.`)) return
+
+        btn.disabled = true
+        try {
+          const body = new URLSearchParams({ kind, id, action })
+          const res = await fetch("/dashboard/action", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRFToken": csrf() },
+            body
+          })
+          const data = await res.json().catch(() => ({}))
+          toast(data.message || data.error || `Failed (${res.status})`, !res.ok)
+        } catch (e) {
+          toast("Action failed — check your connection.", true)
+        } finally {
+          btn.disabled = false
+          load()
+        }
+      })
+
+      // Pause polling in the background so the phone isn't kept awake for nothing
+      const startPolling = () => {
+        clearInterval(refreshTimer)
+        refreshTimer = setInterval(load, 20000)
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          clearInterval(refreshTimer)
+        } else {
+          load()
+          startPolling()
+        }
+      })
+
+      load()
+      startPolling()
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/dashboard/sw.js", { scope: "/dashboard/" }).catch(() => {})
+      }
+    </script>
+  </body>
+</html>
