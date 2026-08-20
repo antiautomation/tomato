@@ -15,6 +15,13 @@ x-app-template: &app-template
 services:
   app:
     <<: *app-template
+    healthcheck:
+      # Host header needed since localhost isn't in ALLOWED_HOSTS
+      test: ["CMD", "curl", "-sf", "-H", "Host: app", "-o", "/dev/null", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 2m
 
   tasks:
     <<: *app-template
@@ -25,6 +32,12 @@ services:
     <<: *app-template
     environment:
       __RUN_API: 1
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-o", "/dev/null", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 2m
 
   nginx:
     restart: always
@@ -52,12 +65,41 @@ services:
       - postgres_data:/var/lib/postgresql/data/
     environment:
       POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      # Generous: pgautoupgrade may run a full pg_upgrade on first boot after a version bump
+      start_period: 10m
+
+  db-backup:
+    restart: always
+    image: prodrigestivill/postgres-backup-local:17
+    depends_on:
+      - db
+    volumes:
+      - ./backups:/backups
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: 7
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 3
 
   redis:
     restart: always
     image: redis:8.2-alpine
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
 
   logs:
     restart: always

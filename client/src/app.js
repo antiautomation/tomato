@@ -10,9 +10,11 @@ dayjs.extend(dayjsPluginDuration)
 dayjs.extend(dayjsPluginIsSameOrAfter)
 dayjs.extend(dayjsPluginIsSameOrBefore)
 
+import { mount } from "svelte"
+
 import App from "./App.svelte"
 
 console.log(`Starting Tomato Radio Automation ${TOMATO_VERSION} (protocol: ${protocol_version}) at ${dayjs().format()}`)
-export default new App({
+export default mount(App, {
   target: document.body
 })

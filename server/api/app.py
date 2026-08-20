@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import random
 
 from schema import SchemaError
 
@@ -20,12 +21,13 @@ django.setup()
 
 from .base import SERVER_STATUS
 from .connections import admins, users
-from .schemas import greeting_schema
+from .schemas import OutgoingAdminMessageTypes, OutgoingUserMessageTypes, greeting_schema
 from .server_messages import server_messages
-from .utils import RUNNING_TASKS, TomatoAuthError, init_logger
+from .utils import RUNNING_TASKS, TomatoAuthError, init_logger, retry_on_failure
 
 
 logger = logging.getLogger(__name__)
+HEARTBEAT_INTERVAL = 30
 
 
 async def index(request: Request):
@@ -49,7 +51,7 @@ async def api(websocket: WebSocket):
     except TomatoAuthError as auth_error:
         logger.warning(f"An authorization error occurred: {auth_error}")
         if auth_error.should_sleep:
-            await asyncio.sleep(0.5, 1.5)
+            await asyncio.sleep(random.uniform(0.5, 1.5))
         error_msg = {"success": False, "error": str(auth_error)}
         if auth_error.field:
             error_msg["field"] = auth_error.field
@@ -67,11 +69,20 @@ async def status(request: Request):
     return JSONResponse(SERVER_STATUS)
 
 
+async def send_heartbeats():
+    # Lets clients detect a silently dead connection (they can't observe protocol-level pings)
+    while True:
+        await asyncio.sleep(HEARTBEAT_INTERVAL)
+        await users.broadcast(OutgoingUserMessageTypes.PING)
+        await admins.broadcast(OutgoingAdminMessageTypes.PING)
+
+
 async def startup():
     init_logger()
 
     await users.init_last_serialized_data()
     server_messages.consume_redis_notifications()
+    RUNNING_TASKS.append(asyncio.create_task(retry_on_failure(send_heartbeats)))
 
 
 async def shutdown():

@@ -25,6 +25,7 @@ class RotatorAdmin(AiringEnabledMixin, NumAssetsMixin, TomatoModelAdminBase):
         "num_assets",
     )
     list_prefetch_related = ("stopsets",)
+    num_assets_annotation_relation = "assets"
     COLOR_FIELDSET = ("Color", {"fields": ("color", "color_preview")})
     add_fieldsets = (
         (None, {"fields": ("name", "is_single_play", "evenly_cycle")}),

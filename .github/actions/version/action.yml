@@ -29,7 +29,11 @@ runs:
           VERSION="$(echo "${GITHUB_REF_NAME}" | sed 's/^v//')"
           VERSION_SHORT="${VERSION}"
         else
-          VERSION_SHORT="$(git describe --exclude=preview-build --tags | sed 's/^v//' | sed 's/-g.*$//' | sed 's/-/-next./')"
+          VERSION_SHORT="$(git describe --exclude=preview-build --tags 2>/dev/null | sed 's/^v//' | sed 's/-g.*$//' | sed 's/-/-next./' || true)"
+          if [ -z "${VERSION_SHORT}" ]; then
+            # No tags reachable (eg a fresh fork or shallow clone)
+            VERSION_SHORT='0.0.0'
+          fi
           VERSION="${VERSION_SHORT}-$(git rev-parse --short=8 HEAD)"
         fi
         PROTOCOL="$(jq -r .protocol_version server/constants.json)"

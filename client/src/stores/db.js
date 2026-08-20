@@ -18,7 +18,7 @@ import { GeneratedStopset } from "./player"
 
 const assetsDir = path.join(tomatoDataDir, "assets")
 
-const emptySyncProgress = { syncing: false, total: -1, index: -1, percent: 0, item: "" }
+const emptySyncProgress = { syncing: false, total: -1, current: -1, percent: 0, item: "" }
 const syncProgress = writable(emptySyncProgress)
 const syncProgressReadonly = readonly(syncProgress)
 export { syncProgressReadonly as syncProgress }
@@ -159,7 +159,7 @@ class Asset extends AssetStopsetHydratableObject {
           if (actualMd5sum !== md5sum) {
             throw new Error(`MD5 sum mismatch. Actual=${actualMd5sum} Expected=${md5sum}`)
           }
-          fs.rename(tmpPath, path)
+          await fs.rename(tmpPath, path)
         }
       } catch (e) {
         try {
@@ -476,7 +476,7 @@ class DB {
       }
     }
     console.warn(
-      "Tried 5 times to generated a stopset with some playable assets. Couldn't so returning an unplayable one."
+      "Tried 3 times to generate a stopset with some playable assets. Couldn't so returning an unplayable one."
     )
     log("internal_error", `Generated stopset ${generated.name} but it had no playable assets`)
     return generated

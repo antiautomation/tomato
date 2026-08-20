@@ -1,8 +1,7 @@
 import dayjs from "dayjs"
 import { persisted } from "svelte-local-storage-store"
-import { noop } from "svelte/internal"
 import { derived, get, writable } from "svelte/store"
-import { prettyDuration, progressBarAnimationFramerate } from "../utils"
+import { noop, prettyDuration, progressBarAnimationFramerate } from "../utils"
 import { log } from "./client-logs"
 import { config, userConfig } from "./config"
 import { markPlayed } from "./db"
@@ -257,8 +256,10 @@ class PlayableAsset extends GeneratedStopsetAssetBase {
       this.audio.onended = () => this.done()
       this.audio.onerror = (e) => this._errorHelper(e)
       this.audio.onpause = () => {
+        // Only fires for external pauses (media keys, device removal) -- programmatic pause()
+        // clears this.playing before audio.pause(), so this body is skipped for it
         if (this.playing) {
-          if (this.doNotPauseStopset) {
+          if (!this.doNotPauseStopsetOnPause) {
             this.generatedStopset.playing = false
           }
           this.pause()
@@ -694,7 +695,7 @@ export const setSpeaker = (choice) => {
   }
 
   console.log(`Set speaker to: ${choicePretty}${choice ? ` (${choice})` : ""}`)
-  audioContext.setSinkId(choice)
+  audioContext.setSinkId(choice).catch((e) => console.error(`Error setting speaker to ${choicePretty}`, e))
 
   speaker.set(choice === "" ? "default" : choice)
 }

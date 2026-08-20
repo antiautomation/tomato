@@ -5,6 +5,9 @@ from django.db import migrations
 
 
 def set_individual_status(apps, schema_editor):
+    if schema_editor.connection.vendor != "postgresql":
+        return
+
     cursor = schema_editor.connection.cursor()
     cursor.execute("""
         SELECT DISTINCT event_object_table, trigger_name
