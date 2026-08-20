@@ -67,7 +67,7 @@
     <div class="flex justify-end text-lg font-bold">User interface mode:</div>
     {#if $config.UI_MODES.length > 1}
       <div class="flex w-max flex-col gap-0.5">
-        <div class="tabs-boxed tabs">
+        <div class="tabs-box tabs">
           {#each $config.UI_MODES as uiMode}
             <button
               class="tab gap-2"
@@ -88,7 +88,7 @@
       </div>
     {:else}
       <div class="text-md flex w-max items-center gap-2">
-        <Icon icon={uiModeInfo[$userConfig.uiMode].icon} class="h-6 w-6 text-info" />
+        <Icon icon={uiModeInfo[$userConfig.uiMode].icon} class="text-info h-6 w-6" />
         <b class="text-info">{uiModeInfo[$userConfig.uiMode].name}</b>
         <em>(Not configurable)</em>
       </div>
@@ -102,17 +102,13 @@
         class="tooltip-bottom tooltip-warning w-full"
         data-tip="Unlock device by clicking below"
       >
-        <select
-          class="select select-bordered w-full"
-          on:change={(e) => setSpeaker(e.target.value)}
-          disabled={speakerLocked}
-        >
+        <select class="select w-full" on:change={(e) => setSpeaker(e.target.value)} disabled={speakerLocked}>
           {#each $playStatus.speakers as [id, name]}
             <option value={id} selected={id === $speaker}>{name}</option>
           {/each}
         </select>
       </div>
-      <div class="w-max pr-5 pt-1 text-xs">
+      <div class="w-max pt-1 pr-5 text-xs">
         <button
           class="link-hover link"
           class:link-primary={!speakerLocked}
@@ -126,7 +122,7 @@
     <hr class="divider col-span-2 m-0 h-0 p-0" />
 
     <div class="flex justify-end text-lg font-bold">Theme:</div>
-    <div class="tabs-boxed tabs w-max">
+    <div class="tabs-box tabs w-max">
       {#each themes as [name, theme, icon]}
         <button
           class="tab gap-2"
@@ -158,9 +154,9 @@
           (Button box
           {#if $buttonBoxDetected}
             {#if $buttonBoxVersion}
-              <span class="select-text font-mono text-sm tracking-tighter">{$buttonBoxVersion}</span>
+              <span class="font-mono text-sm tracking-tighter select-text">{$buttonBoxVersion}</span>
             {/if}
-            <span class="font-bold text-success">detected</span>!)
+            <span class="text-success font-bold">detected</span>!)
             {#if !resettingButtonBox}
               [<button
                 class="link-hover link link-primary link-info contents"
@@ -212,8 +208,8 @@
     <div class="flex justify-end text-lg font-bold">Connection:</div>
     <div class="flex w-full items-baseline gap-1">
       <div class="break-words">
-        <span class="select-text font-mono tracking-tight">
-          {$conn.username} <span class="select-text font-bold text-info">@</span>
+        <span class="font-mono tracking-tight select-text">
+          {$conn.username} <span class="text-info font-bold select-text">@</span>
           {$conn.prettyHost}
         </span>
       </div>
@@ -243,8 +239,8 @@
 
     <div class="flex justify-end text-lg font-bold">Version:</div>
     <div class="text-md w-max">
-      <span class="select-text font-mono tracking-tighter">{TOMATO_VERSION}</span>
-      &mdash; protocol: <span class="select-text font-mono tracking-tighter">{protocolVersion}</span>
+      <span class="font-mono tracking-tighter select-text">{TOMATO_VERSION}</span>
+      &mdash; protocol: <span class="font-mono tracking-tighter select-text">{protocolVersion}</span>
     </div>
     <hr class="divider col-span-2 m-0 h-0 p-0" />
 
@@ -257,17 +253,17 @@
 </Modal>
 
 <Modal bind:show={showLogout}>
-  <svelte:fragment slot="title"><span class="font-bold text-error">DANGER:</span> Logging out</svelte:fragment>
+  <svelte:fragment slot="title"><span class="text-error font-bold">DANGER:</span> Logging out</svelte:fragment>
   <svelte:fragment slot="close-text">Cancel &amp; remain logged in</svelte:fragment>
   <div slot="content" class="flex flex-col gap-2">
     <p>
       Are you <span class="font-bold">100% sure</span> you want to
-      <span class="font-bold text-error underline">COMPLETELY LOG OUT</span>
+      <span class="text-error font-bold underline">COMPLETELY LOG OUT</span>
       of the server <span class="italic">"{$config.STATION_NAME}?"</span>
     </p>
     <p>If you are, please enter the name of the station exactly as it appears here:</p>
     <p class="my-2 ml-8">
-      <span class="select-text bg-base-content p-2 font-mono text-base-100">{$config.STATION_NAME}</span>
+      <span class="bg-base-content text-base-100 p-2 font-mono select-text">{$config.STATION_NAME}</span>
     </p>
     <p class="mb-5">...and then press the logout button below.</p>
     <input
@@ -275,7 +271,7 @@
       bind:value={logoutStationName}
       type="text"
       placeholder="Enter station name"
-      class="input input-lg input-bordered font-mono"
+      class="input input-lg font-mono"
     />
     <div class="form-control mt-2">
       <label class="label w-max cursor-pointer gap-3 italic" class:text-error={hardLogout} class:font-bold={hardLogout}>
@@ -311,8 +307,8 @@
   >
     {#each serverSettings as [key, value], i}
       <div class="flex gap-3">
-        <span class="font-bold"><span class="select-text font-mono">{key}</span>:</span>
-        <span class="select-text font-mono" class:text-success={value === true} class:text-error={value === false}>
+        <span class="font-bold"><span class="font-mono select-text">{key}</span>:</span>
+        <span class="font-mono select-text" class:text-success={value === true} class:text-error={value === false}>
           {#if key === "UI_MODES"}
             {value.map((mode) => ["simple", "standard", "advanced"][mode]).join(", ")}
           {:else if key === "UI_MODE_RESET_TIMES"}

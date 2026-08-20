@@ -63,14 +63,14 @@
   <div
     class="truncate font-mono text-2xl font-bold"
     class:animate-pulse={item.overdue}
-    style="--pulse-color: var(--er)"
+    style="--pulse-color: var(--color-error)"
   >
     {#if $singlePlay.playing}
       {prettyDuration($singlePlay.remaining)} remaining in
-      <span class="select-text italic">{$singlePlay.asset.name}</span>
+      <span class="italic select-text">{$singlePlay.asset.name}</span>
     {:else if item.type === "wait" && item.overtime}
       {#if item.overdue}
-        <span class="italic text-error">
+        <span class="text-error italic">
           You are <span class="underline">OVERDUE</span> to play a stop set. Press play now!
         </span>
       {:else}
@@ -110,7 +110,7 @@
         <div
           class="relative grid {$userConfig.showViz
             ? 'h-7'
-            : 'h-8'} flex-1 gap-1 overflow-hidden rounded-2xl bg-base-300"
+            : 'h-8'} bg-base-300 flex-1 gap-1 overflow-hidden rounded-2xl"
           style:grid-template-columns={columns}
         >
           {#each assets as asset}
@@ -127,15 +127,15 @@
             </div>
           {/each}
           <div
-            class="absolute left-0 z-10 h-full bg-base-100 opacity-40"
+            class="bg-base-100 absolute left-0 z-10 h-full opacity-40"
             style:width={`${(elapsed / duration) * 100}%`}
           ></div>
           <div
-            class="absolute z-20 h-full w-[6px] border-x-[1px] border-base-100 {$isDark
+            class="border-base-100 absolute z-20 h-full w-[6px] border-x-[1px] {$isDark
               ? 'bg-white'
               : 'bg-base-content'}"
             class:animate-pulse={!playing}
-            style="--pulse-color: var(--bc)"
+            style="--pulse-color: var(--color-base-content)"
             style:left={`calc(${(elapsed / duration) * 100}% - 2px)`}
           ></div>
         </div>

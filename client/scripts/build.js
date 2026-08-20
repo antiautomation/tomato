@@ -99,7 +99,8 @@ const runBuild = async () => {
       }),
       stylePlugin({
         postcss: {
-          plugins: [require("tailwindcss"), require("autoprefixer")]
+          // Tailwind 4 ships its own PostCSS plugin and handles prefixing itself
+          plugins: [require("@tailwindcss/postcss")]
         }
       })
     ]
