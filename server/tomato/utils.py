@@ -75,7 +75,7 @@ def notify_api(message_type="db-change", extra_data=None, *, force=False):
 def notify_api_multiple(messages: list, *, force=False):
     request = get_active_request()
     is_blocking = getattr(tomato_thread_local, "blocked_pending_notify_api_messages_list", None) is not None
-    if force or (request is not None and not is_blocking):
+    if force or (request is None and not is_blocking):
         logger.debug(
             f"Sending {len(messages)} notifications to API (de-duped) via redis with key {REDIS_MESSAGES_PUBSUB_KEY}"
         )
