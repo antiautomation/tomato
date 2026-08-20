@@ -3,6 +3,7 @@ import re
 
 from django import forms
 from django.core.cache import cache
+from django.utils import formats, timezone
 
 from captcha.fields import CaptchaField
 from constance import config
@@ -58,15 +59,60 @@ class LoginForm(forms.Form):
             self.fields["email"].help_text += " You will be sent an email to confirm it"
 
 
+DATETIME_LOCAL_INPUT_FORMATS = ["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S"]
+
+
+def _format_bound(dt):
+    return formats.date_format(timezone.localtime(dt), "SHORT_DATETIME_FORMAT")
+
+
 class SubmissionForm(FileFormMixin, forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["file"].label = "Audio file"
+        self.fields["file"].help_text = "The audio you'd like to submit. Most common audio formats are accepted."
+
+        # USER_SUBMIT_START/END constrain the submitter's begin/end air dates, and
+        # USER_SUBMIT_START/END_REQUIRED force a choice (only meaningful with a bound set)
+        for field_name, config_prefix in (("begin", "USER_SUBMIT_START"), ("end", "USER_SUBMIT_END")):
+            bound = getattr(config, config_prefix) or None
+            if bound is not None and timezone.is_naive(bound):
+                bound = timezone.make_aware(bound)
+            setattr(self, f"{field_name}_bound", bound)
+
+            field = self.fields[field_name]
+            field.required = bound is not None and getattr(config, f"{config_prefix}_REQUIRED")
+            field.widget = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
+            field.input_formats = DATETIME_LOCAL_INPUT_FORMATS
+
+    def clean_begin(self):
+        begin = self.cleaned_data.get("begin")
+        if begin and self.begin_bound and begin < self.begin_bound:
+            raise forms.ValidationError(f"The begin air date can't be earlier than {_format_bound(self.begin_bound)}.")
+        return begin
+
+    def clean_end(self):
+        end = self.cleaned_data.get("end")
+        if end and self.end_bound and end > self.end_bound:
+            raise forms.ValidationError(f"The end air date can't be later than {_format_bound(self.end_bound)}.")
+        return end
+
+    def clean(self):
+        cleaned_data = super().clean()
+        begin, end = cleaned_data.get("begin"), cleaned_data.get("end")
+        if begin and end and begin >= end:
+            self.add_error("end", "The end air date must come after the begin air date.")
+        return cleaned_data
+
     def save(self, *args, **kwargs):
         submission = super().save(*args, **kwargs)
-        process_asset(submission)
+        process_asset(submission)  # Enqueues a huey task
         return submission
 
     class Meta:
         model = Submission
-        fields = ("name", "begin", "end")
+        fields = ("name", "file", "begin", "end")
         field_classes = {
             "file": UploadedFileField,
         }

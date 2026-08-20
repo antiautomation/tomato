@@ -202,7 +202,9 @@ MEDIA_URL = "/assets/"
 MEDIA_ROOT = "/serve/assets"
 CONSTANCE_FILE_ROOT = "config"
 LOGIN_URL = "/login/"
-FILE_FORM_MUST_LOGIN = True
+# Uploads are gated in tomato.submit.upload_urls instead (staff OR an active
+# submission-portal email session), since submitters aren't Django users
+FILE_FORM_MUST_LOGIN = False
 FILE_FORM_UPLOAD_DIR = "_temp_uploads"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

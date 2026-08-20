@@ -32,6 +32,15 @@
         background-color: {{ dark }};
       }
 
+      .badge.{{ name }} {
+        color: {{ text }};
+        background-color: {{ primary }};
+        padding: 0.1rem 0.5rem;
+        border-radius: 0.5rem;
+        font-weight: bold;
+        white-space: nowrap;
+      }
+
       {% if name == "error" %}
         .errorlist {
           color: {{ dark }};
@@ -56,6 +65,9 @@
 </head>
 <body>
   <header>
+    {% if BRANDING_IMAGE_URL %}
+      <img src="{{ BRANDING_IMAGE_URL }}" alt="{{ STATION_NAME }}" style="max-width: 8rem; max-height: 8rem;">
+    {% endif %}
     <nav>
       <a href="{% submit_url 'landing' %}">Home</a>
       {% if LOGGED_IN_EMAIL %}
@@ -87,7 +99,7 @@
         <br>
         &copy; Copyright 2019-${CURRENT_YEAR} <a href="https://jew.pizza" target="_blank">David Cooper</a> &amp; <a href="https://bmir.org" target="_blank">BMIR</a>.
       {% endconfblock %}
-    <footer>
+    </footer>
   {% endif %}
 </body>
 </html>

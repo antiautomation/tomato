@@ -50,7 +50,7 @@ class SubmitMixin:
     def dispatch(self, request, *args, **kwargs):
         if not config.ENABLE_USER_SUBMIT:
             raise Http404("User submissions disabled")
-        return super().dispatch(request, *kwargs, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
 
     def get_success_url(self):
         success_url = super().get_success_url()
@@ -65,14 +65,17 @@ class SubmitMixin:
 
     def send_verify_email(self, email):
         token = self.generate_token()
-        self.request.session["token"] = (
-            email,
-            token,
-            timezone.now() + datetime.timedelta(seconds=SUBMIT_TOKEN_MAX_AGE),
-        )
+        expires_at = timezone.now() + datetime.timedelta(seconds=SUBMIT_TOKEN_MAX_AGE)
+        # Timestamp rather than datetime: the session serializer is JSON-only
+        self.request.session["token"] = (email, token, expires_at.timestamp())
         link = self.resolve_url("verify", token=token, _external=True)
         message = render_to_string("submit/login_email.txt", {"STATION_NAME": config.STATION_NAME, "LINK": link})
-        send_mail("Test Subject", message.strip(), from_email=None, recipient_list=[email])
+        send_mail(
+            f"Sign in to {config.STATION_NAME} audio submissions",
+            message.strip(),
+            from_email=None,
+            recipient_list=[email],
+        )
         info_msg = format_html("A login email has been dispatched to <em>{}</em>.", email)
         if settings.DEBUG:
             info_msg = format_html('{} <em>(DEBUG: <a href="{}">click here</a> to log in.)</em>', info_msg, link)
@@ -100,10 +103,16 @@ class SubmitMixin:
             "TITLE": self.title,
             "STATION_NAME": config.STATION_NAME,
             "USER_SUBMIT_ACTIVE": config.USER_SUBMIT_ACTIVE,
+            "USER_SUBMIT_ADMIN_EMAIL": getattr(config, "USER_SUBMIT_ADMIN_EMAIL", ""),
             "REJECT_SILENCE_LENGTH": config.REJECT_SILENCE_LENGTH,
             "CURRENT_YEAR": timezone.now().strftime("%Y"),
             "TOMATO_VERSION": settings.TOMATO_VERSION,
             "HAS_FOOTER": bool(config.USER_SUBMIT_CONTENT_BLOCK_FOOTER_COPYRIGHT.strip()),
+            "BRANDING_IMAGE_URL": (
+                f"{settings.MEDIA_URL}{settings.CONSTANCE_FILE_ROOT}/{config.USER_SUBMIT_BRANDING_IMAGE}"
+                if config.USER_SUBMIT_BRANDING_IMAGE
+                else None
+            ),
             "LOGGED_IN_EMAIL": email,
             "IS_LOGGED_IN": bool(email),
             "CSS_COLORS": (
@@ -114,6 +123,18 @@ class SubmitMixin:
             ),
             **super().get_context_data(**kwargs),
         }
+
+
+class SubmitterRequiredMixin:
+    # Comes after SubmitMixin in the MRO, so the ENABLE_USER_SUBMIT check runs first
+    def dispatch(self, request, *args, **kwargs):
+        if not request.session.get("logged_in_email"):
+            self.warning("Please sign in before making a submission.")
+            return HttpResponseRedirect(self.resolve_url("login"))
+        if not config.USER_SUBMIT_ACTIVE:
+            self.warning("Submissions are currently closed. Please check back later.")
+            return HttpResponseRedirect(self.resolve_url("landing"))
+        return super().dispatch(request, *args, **kwargs)
 
 
 class LandingView(SubmitMixin, generic.TemplateView):
@@ -138,10 +159,10 @@ class VerifyView(SubmitMixin, generic.View):
             if session_token is None:
                 self.warning("Invalid link! Please try logging in again.")
             else:
-                email, session_token, expires = session_token
+                email, session_token, expires_timestamp = session_token
                 del request.session["token"]
                 if secrets.compare_digest(kwargs["token"], session_token):
-                    if expires <= timezone.now():
+                    if expires_timestamp <= timezone.now().timestamp():
                         self.warning(
                             "The link you provided has expired. A new one has been generated and emailed to you."
                         )
@@ -159,6 +180,11 @@ class LoginView(SubmitMixin, generic.FormView):
     form_class = LoginForm
     title = "Sign In Page"
     success_url = "landing"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.session.get("logged_in_email"):
+            return HttpResponseRedirect(resolve_url(request, "landing"))
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         return {
@@ -183,13 +209,20 @@ class LoginView(SubmitMixin, generic.FormView):
 
 
 class LogoutView(SubmitMixin, generic.View):
-    def dispatch(self, request, *args, **kwargs):
-        self.warning("You have been logged out.")
-        self.request.session.pop("logged_in_email", None)
+    def get(self, request, *args, **kwargs):
+        if request.session.pop("logged_in_email", None):
+            self.info("You have been logged out.")
         return HttpResponseRedirect(self.resolve_url("landing"))
 
 
-class CreateView(SubmitMixin, SuccessMessageMixin, generic.CreateView):
+class CreateView(SubmitMixin, SubmitterRequiredMixin, SuccessMessageMixin, generic.CreateView):
     form_class = SubmissionForm
     success_url = "landing"
-    success_message = "Submission has been created!"
+    title = "New Audio Submission"
+    success_message = (
+        "Your submission has been received! Once it's processed, our staff will review it for inclusion in playout."
+    )
+
+    def form_valid(self, form):
+        form.instance.created_by = self.request.session["logged_in_email"]
+        return super().form_valid(form)

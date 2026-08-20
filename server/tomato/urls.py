@@ -14,7 +14,7 @@ SUBMIT_URL_PREFIX_RE = rf"(?:{SUBMIT_URL_PREFIX}/)?"
 
 urlpatterns = [
     path("dismiss_message", dismiss_message, name="dismiss_message"),
-    re_path(rf"{SUBMIT_URL_PREFIX_RE}upload/", include("django_file_form.urls")),
+    re_path(rf"{SUBMIT_URL_PREFIX_RE}upload/", include("tomato.submit.upload_urls")),
     re_path(rf"{SUBMIT_URL_PREFIX_RE}captcha/", include("captcha.urls")),
     re_path("^server_logs/", server_logs, name="server_logs"),
     path("dashboard/", dashboard, name="dashboard"),

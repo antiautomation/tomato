@@ -12,9 +12,24 @@
   <form id="create-form" method="post" enctype="multipart/form-data">
     {% csrf_token %}
 
-    {% render_field form.name %}
+    {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
 
-    <button type="submit">Submit</button>
+    {% if form.non_field_errors %}
+      <article class="error">{{ form.non_field_errors }}</article>
+    {% endif %}
+
+    {% for field in form.visible_fields %}
+      <p>
+        {{ field.label_tag }}
+        {% render_field field %}
+        {% if field.help_text %}
+          <br><span class="helptext">{{ field.help_text }}</span>
+        {% endif %}
+        {{ field.errors }}
+      </p>
+    {% endfor %}
+
+    <button type="submit" class="success">Submit audio</button>
   </form>
 
   <script>
