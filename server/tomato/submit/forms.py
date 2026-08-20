@@ -27,15 +27,21 @@ class AlwaysClearableConstanceFileInput(forms.ClearableFileInput):
 
 
 LETTERS_ONLY_RE = re.compile(rf"^[a-z]{{{SUBMIT_LOGIN_CAPTCHA_MIN_LENGTH},{SUBMIT_LOGIN_CAPTCHA_MAX_LENGTH}}}$")
-DICT_WORDS_PATH = "/usr/share/dict/words"
+DICT_WORDS_PATH = "/usr/share/dict/words"  # Provided by wamerican-small in the docker image
+FALLBACK_WORDS = ("tomato", "radio", "audio", "studio", "signal", "stereo", "record", "singer", "speaker", "antenna")
 WORDS_CACHE_KEY = "tomato:words:cache"
 
 
 def captcha_challenge():
     words = cache.get(WORDS_CACHE_KEY)
     if words is None:
-        with open(DICT_WORDS_PATH, "r") as f:
-            words = [w.strip() for w in f if LETTERS_ONLY_RE.match(w)]
+        try:
+            with open(DICT_WORDS_PATH, "r") as f:
+                words = [w.strip() for w in f if LETTERS_ONLY_RE.match(w)]
+        except OSError:
+            words = []
+        if not words:  # No system dictionary (eg CI or a dev machine)
+            words = [word for word in FALLBACK_WORDS if LETTERS_ONLY_RE.match(word)]
         cache.set(WORDS_CACHE_KEY, words, timeout=60 * 60)
     word = random.choice(words).strip().upper()
     return (word, word)
