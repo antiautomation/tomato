@@ -19,7 +19,7 @@
   // Sane defaults for non-packaged dev mode development
   let password = isDev && !isPackaged ? "tomato" : ""
   let username = persisted("login-username", isDev && !isPackaged ? "tomato" : "")
-  let host = persisted("login-host", isDev && !isPackaged ? "localhost" : "")
+  let hostUrl = persisted("login-host", isDev && !isPackaged ? "localhost" : "")
   let showSyncModal
 
   let error = { type: urlParams.errorType || "", message: urlParams.errorMessage || "" }
@@ -42,7 +42,7 @@
       error = { type: "host", message: "Demo mode not yet enabled." }
     } else {
       try {
-        await login($username, password, $host)
+        await login($username, password, $hostUrl)
       } catch (e) {
         error = e
       }
@@ -110,7 +110,7 @@
           disabled={formDisabled}
           on:input={clearError}
           class:input-error={error.type == "host"}
-          bind:value={$host}
+          bind:value={$hostUrl}
           class="input input-bordered"
           placeholder="tomato.example.org"
           type="text"
@@ -185,7 +185,6 @@
         <a class="link-hover link link-secondary" href="https://dtcooper.github.io/tomato/" tabindex="-1"
           >Tomato Radio Automation</a
         >,
-        <!-- svelte-ignore missing-declaration-->
         version:
         <span class="select-text font-mono tracking-tighter">{TOMATO_VERSION}</span>
         / protocol:

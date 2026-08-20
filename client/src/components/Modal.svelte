@@ -51,7 +51,7 @@
     </form>
     {#if canDismiss}
       <form method="dialog" class="modal-backdrop">
-        <button type="button" on:click|preventDefault={close} tabindex="-1" />
+        <button type="button" aria-label="Dismiss" on:click|preventDefault={close} tabindex="-1"></button>
       </form>
     {/if}
   </dialog>
