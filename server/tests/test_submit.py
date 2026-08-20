@@ -218,3 +218,23 @@ def test_form_rejects_inverted_dates():
     })
     assert not form.is_valid()
     assert any("must come after" in e for e in form.errors["end"])
+
+
+# --- Processing failures ---
+
+
+@pytest.mark.django_db
+def test_processing_failure_rejects_submission_instead_of_deleting(submission, settings):
+    from pathlib import Path
+
+    from tomato.tasks import process_asset
+
+    path = Path(settings.MEDIA_ROOT) / submission.file.name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("this is not audio")
+
+    process_asset.call_local(submission)
+
+    submission.refresh_from_db()  # Still exists -- an asset would have been deleted
+    assert submission.submit_status == Submission.SubmitStatus.REJECTED
+    assert "does not appear to contain any audio" in submission.comment
