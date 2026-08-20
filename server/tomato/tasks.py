@@ -29,6 +29,15 @@ logger = logging.getLogger(__name__)
 @djhuey.db_task(context=True, retries=3, retry_delay=5)
 def process_asset(asset, *, empty_name=False, user=None, from_bulk=False, from_command_line_import=False, task=None):
     def error(message):
+        from .submit.models import Submission
+
+        if isinstance(asset, Submission):
+            # Keep the row so the submitter can see the outcome on the portal
+            asset.submit_status = Submission.SubmitStatus.REJECTED
+            asset.comment = f"Rejected automatically while processing the audio: {message}."
+            asset.save(dont_overwrite_original_filename=True)
+            return
+
         if user is not None:
             user_messages_api.error(
                 user,

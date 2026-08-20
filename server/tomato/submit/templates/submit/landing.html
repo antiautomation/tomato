@@ -1,0 +1,65 @@
+{% extends 'submit/base.html' %}
+
+{% load submit %}
+
+{% block content %}
+
+    {% if IS_LOGGED_IN %}
+      {% if USER_SUBMIT_ACTIVE %}
+        {% confblock "SUBMISSION_INFO" %}
+          <p>You can submit new audio files audio by <a href="${CREATE_URL}">clicking here</a>.</p>
+        {% endconfblock %}
+      {% else %}
+        <article class="warning">Submissions are currently closed, but you can still review yours below.</article>
+      {% endif %}
+
+      {% if SUBMISSIONS %}
+        <h2>Your submissions</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Submitted</th>
+              <th>Duration</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for submission in SUBMISSIONS %}
+              <tr>
+                <td>{{ submission.name }}</td>
+                <td>{{ submission.created_at }}</td>
+                <td>{{ submission.duration|default:"—" }}</td>
+                <td>
+                  <span class="badge {{ submission.display_status_css }}">{{ submission.display_status }}</span>
+                  {% if submission.submit_status == submission.SubmitStatus.REJECTED and USER_SUBMIT_ADMIN_EMAIL %}
+                    <br><span class="helptext">
+                      Questions? Contact <a href="mailto:{{ USER_SUBMIT_ADMIN_EMAIL }}">{{ USER_SUBMIT_ADMIN_EMAIL }}</a>
+                    </span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        {% confblock "NO_SUBMISSIONS" %}
+          <article>You currently have no submissions with ${STATION_NAME}.</article>
+        {% endconfblock %}
+      {% endif %}
+    {% else %}
+      {% confblock "PLEASE_SIGN_IN" %}
+        <p>
+          Welcome to the audio submission portal for ${STATION_NAME} &mdash; where you can upload your audio for review
+          and inclusion in our radio station's playout.
+        <p>
+
+        ${CONTENT_BLOCK_PASSWORD_FREE_DESCRIPTION}
+
+        <p>
+          <strong>Please by sign in by <a href="${LOGIN_URL}">clicking here</a>.</strong>
+        </p>
+      {% endconfblock %}
+    {% endif %}
+
+{% endblock%}

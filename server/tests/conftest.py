@@ -9,4 +9,4 @@ def block_notify_api_messages():
     utils.block_pending_notify_api_messages()
     yield
     # Discard rather than unblock-and-flush -- flushing would publish to redis
-    utils.notify_api_local.blocked_pending_notify_api_messages_list = None
+    utils.tomato_thread_local.blocked_pending_notify_api_messages_list = None

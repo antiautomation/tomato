@@ -30,7 +30,7 @@ jobs:
         include:
           -
             title: macOS
-            os: macos-13
+            os: macos-14
             arch: universal
             platform: darwin
             out_path: "*.dmg"
@@ -59,7 +59,7 @@ jobs:
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
       -
         name: Get version
         id: version
@@ -74,16 +74,9 @@ jobs:
           fi
       -
         name: Setup Node v${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-      -
-        # macOS: appears to fix https://github.com/electron/forge/issues/2807
-        name: Fix macOS build
-        uses: actions/setup-python@v6
-        if: matrix.platform == 'darwin'
-        with:
-          python-version: '3.11'
       -
         name: Build package
         shell: bash
@@ -106,12 +99,12 @@ jobs:
           fi
       -
         name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: client-build-files-${{ matrix.platform }}-${{ matrix.arch }}
           path: client-build-files
           compression-level: 0
-          retention-days: 2
+          retention-days: 30
 
   tag:
     runs-on: ubuntu-22.04
@@ -121,14 +114,14 @@ jobs:
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
       -
         name: Get version
         id: version
         uses: ./.github/actions/version
       -
         name: Download build artifacts
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
           pattern: client-build-files-*
           path: client-build-files
@@ -192,7 +185,7 @@ jobs:
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
       -
         name: Get version
         id: version

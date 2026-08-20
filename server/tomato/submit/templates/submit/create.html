@@ -1,0 +1,38 @@
+{% extends 'submit/base.html' %}
+
+{% load static %}
+{% load widget_tweaks %}
+
+{% block extrahead %}
+<script src="{% static "file_form/file_form.min.js" %}"></script>
+<link rel="stylesheet" href="{% static "file_form/file_form.css" %}">
+{% endblock %}
+
+{% block content %}
+  <form id="create-form" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+    {% if form.non_field_errors %}
+      <article class="error">{{ form.non_field_errors }}</article>
+    {% endif %}
+
+    {% for field in form.visible_fields %}
+      <p>
+        {{ field.label_tag }}
+        {% render_field field %}
+        {% if field.help_text %}
+          <br><span class="helptext">{{ field.help_text }}</span>
+        {% endif %}
+        {{ field.errors }}
+      </p>
+    {% endfor %}
+
+    <button type="submit" class="success">Submit audio</button>
+  </form>
+
+  <script>
+    initUploadFields(document.getElementById("create-form"));
+  </script>
+{% endblock %}
