@@ -53,6 +53,11 @@ server {
         proxy_set_header Connection $connection_upgrade;
         proxy_set_header Upgrade $http_upgrade;
         {{ PROXY_PARAMS }}
+        # Websockets idle between server pings; without these nginx's 60s default
+        # proxy_read_timeout severs quiet connections
+        proxy_connect_timeout 30s;
+        proxy_send_timeout 180s;
+        proxy_read_timeout 180s;
         proxy_pass http://api:8000;
     }
 
