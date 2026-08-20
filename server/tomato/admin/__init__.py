@@ -11,6 +11,8 @@ from django.utils.html import format_html
 
 from constance import config as constance_config
 from constance.admin import Config
+from tinycontent.models import TinyContent, TinyContentFileUpload
+from tinycontent.admin import TinyContentAdmin, TinyContentFileUploadAdmin
 
 from ..constants import COLORS_DICT, HELP_DOCS_URL, PROTOCOL_VERSION
 from ..dashboard import has_dashboard_access
@@ -113,6 +115,10 @@ class TomatoAdminSite(admin.AdminSite):
             "tomato_json_data": {"colors": COLORS_DICT, "station_name": constance_config.STATION_NAME},
             "tomato_version": settings.TOMATO_VERSION,
             "station_name": constance_config.STATION_NAME,
+            "ENABLE_USER_SUBMIT": constance_config.ENABLE_USER_SUBMIT,
+            "USER_SUBMIT_ALT_DOMAIN_NAME": settings.USER_SUBMIT_ALT_DOMAIN_NAME,
+            "MEDIA_URL": settings.MEDIA_URL,
+            "TIME_ZONE": settings.TIME_ZONE,
             **self.get_app_list_extra_context(request),
             **context,
         }
@@ -128,3 +134,5 @@ admin_site.register(Rotator, RotatorAdmin)
 admin_site.register(ServerLogEntry, ServerLogEntryAdmin)
 admin_site.register(Stopset, StopsetAdmin)
 admin_site.register(User, UserAdmin)
+admin_site.register(TinyContent, TinyContentAdmin)
+admin_site.register(TinyContentFileUpload, TinyContentFileUploadAdmin)
